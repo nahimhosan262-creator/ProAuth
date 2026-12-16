@@ -1,0 +1,42 @@
+language: en
+password:
+  minimum-length: 8
+  maximum-length: 72
+  bcrypt-cost: 12
+login:
+  timeout-seconds: 60
+  maximum-attempts: 5
+  lockout-seconds: 300
+  allowed-commands:
+    - register
+    - login
+    - auth
+ui:
+  register:
+    title: "<gold><bold>REGISTER</bold></gold>"
+    subtitle: "<gray>Please Register Your Account</gray>"
+    actionbar: "<yellow>Use /register password confirmPassword</yellow>"
+    fade-in-ticks: 10
+    stay-ticks: 70
+    fade-out-ticks: 20
+    sound: "BLOCK_NOTE_BLOCK_PLING"
+  login:
+    title: "<aqua><bold>LOGIN</bold></aqua>"
+    subtitle: "<gray>Please Login to Continue</gray>"
+    actionbar: "<yellow>Use /login password</yellow>"
+    fade-in-ticks: 10
+    stay-ticks: 70
+    fade-out-ticks: 20
+    sound: "BLOCK_NOTE_BLOCK_PLING"
+  translations:
+    bn:
+      register:
+        title: "<gold><bold>নিবন্ধন</bold></gold>"
+        subtitle: "<gray>আপনার অ্যাকাউন্ট নিবন্ধন করুন</gray>"
+        actionbar: "<yellow>ব্যবহার করুন: /register password confirmPassword</yellow>"
+      login:
+        title: "<aqua><bold>লগইন</bold></aqua>"
+        subtitle: "<gray>চালিয়ে যেতে লগইন করুন</gray>"
+        actionbar: "<yellow>ব্যবহার করুন: /login password</yellow>"
+locations:
+  auth-location-protection-radius: 2.0

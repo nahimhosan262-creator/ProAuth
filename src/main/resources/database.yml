@@ -1,0 +1,12 @@
+type: SQLITE
+sqlite:
+  file: proauth.db
+mysql:
+  host: 127.0.0.1
+  port: 3306
+  database: proauth
+  username: proauth
+  password: change-me
+  use-ssl: true
+  pool-size: 10
+  connection-timeout-ms: 10000

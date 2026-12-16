@@ -1,0 +1,103 @@
+# ProAuth
+
+ProAuth is a Paper authentication plugin with UUID-keyed accounts, BCrypt password hashes, asynchronous JDBC access, configurable register/login/spawn points, and persistent gameplay-location restoration.
+
+## Requirements and build
+
+- Paper 26.3 and Java 25 or newer.
+- Maven 3.8.7 or newer to build from source. Build plugin versions and the archive timestamp are pinned in `pom.xml`.
+
+The Paper API is resolved from Paper's official Maven repository. A normal build and test run is:
+
+```sh
+mvn -U clean verify
+```
+
+The output is `target/ProAuth-1.0.0.jar`. Paper API and PlaceholderAPI are compile-time/server-provided dependencies; HikariCP, SQLite JDBC, MySQL Connector/J, MariaDB Connector/J, and jBCrypt are included in the jar.
+
+To pin the exact Paper snapshot build published by Paper's official Maven metadata before building:
+
+```sh
+PAPER_METADATA='https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3-R0.1-SNAPSHOT/maven-metadata.xml'
+curl -fsS "$PAPER_METADATA" -o /tmp/paper-api-maven-metadata.xml
+PAPER_VERSION="$(python3 - /tmp/paper-api-maven-metadata.xml <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+for entry in root.iter():
+    if entry.tag.rsplit("}", 1)[-1] != "snapshotVersion":
+        continue
+    fields = {child.tag.rsplit("}", 1)[-1]: child.text for child in entry}
+    if fields.get("extension") == "jar" and not fields.get("classifier"):
+        print(fields["value"])
+        break
+else:
+    raise SystemExit("No unclassified Paper API jar snapshot found in official metadata")
+PY
+)"
+mvn -U -Dpaper.version="$PAPER_VERSION" clean verify
+```
+
+The timestamped version is read only from Paper's official metadata; no third-party API jar is needed. If the official repository is unreachable, the metadata step fails rather than substituting another artifact. Then retry the same commands when DNS/network access to `repo.papermc.io` is restored. Maven Central does not publish this Paper snapshot.
+
+## GitHub Actions
+
+`.github/workflows/build.yml` uses Temurin Java 25 and the versions pinned in `pom.xml`. It runs `mvn clean package`, including the Maven test phase, and uploads `target/ProAuth-1.0.0.jar` as the `ProAuth-1.0.0` workflow artifact after a successful build. Dependency-resolution, compilation, test, or missing-artifact failures fail the job.
+
+## Installation
+
+1. Copy `target/ProAuth-1.0.0.jar` to the server's `plugins` directory and start Paper once.
+2. Stop the server and configure `plugins/ProAuth/database.yml`. SQLite is the default and does not use network TLS settings. For MySQL or MariaDB, select `MYSQL` or `MARIADB` and set host, port, database, username, password, `use-ssl`, and pool size. TLS is enabled by default and verifies the server certificate and hostname (`VERIFY_IDENTITY` / `verify-full`). Keep the database hostname aligned with the certificate and install private CA certificates in Java's trust store. Disabling TLS is rejected for non-loopback hosts. Use a database account with access only to the ProAuth schema and protect the configuration file.
+3. Start the server and set the three independent points while standing at each destination:
+
+   ```text
+   /auth setregister
+   /auth setlogin
+   /auth setspawn
+   ```
+
+4. Configure titles, timeout, login policy, command allowlist, messages, and password policy in `config.yml`, `security.yml`, and `messages.yml`. Set `language` to `en` or `bn`; missing translations fall back to English. Override Bangla titles/subtitles/action bars under `ui.translations.bn`.
+5. MySQL/MariaDB stores the last observed IP for account administration, but IP matches never authenticate players; passwords are always required on join.
+
+Changes to `database.yml` require a server restart; `/auth reload` reloads the other YAML configuration and locations but does not recreate the active connection pool.
+
+All three configured locations persist in `locations.yml`; they are distinct keys (`register`, `login`, `spawn`). A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The configured register/login points are excluded from saves and rejected as restoration destinations. If the saved world is absent or the stored coordinates are invalid, ProAuth uses the configured default spawn, then the first loaded world's spawn as a final fallback.
+
+## Player commands
+
+| Command | Description |
+| --- | --- |
+| `/register <password> <confirmPassword>` | Create an account and authenticate |
+| `/login <password>` | Authenticate an existing account |
+| `/logout` | End the current authenticated session |
+| `/changepassword <oldPassword> <newPassword>` | Change the current account password |
+| `/unregister <password>` | Delete the current account |
+
+Before authentication, movement and world/inventory interactions are blocked. Only roots in `login.allowed-commands` are accepted; the shipped list is `register`, `login`, and `auth`. The `/auth` subcommands still enforce their own permissions.
+
+## Admin commands and permissions
+
+| Command | Permission |
+| --- | --- |
+| `/auth reload` | `proauth.reload` |
+| `/auth info <player>` | `proauth.info` |
+| `/auth unregister <player>` | `proauth.unregister` |
+| `/auth changepassword <player> <password>` | `proauth.admin` |
+| `/auth status` | `proauth.admin` |
+| `/auth setregister`, `/auth setlogin`, `/auth setspawn`, `/auth location` | `proauth.setlocation` |
+| Authentication bypass | `proauth.bypass` |
+
+`proauth.admin` defaults to operators and inherits the other administrative permissions except `proauth.bypass`. All permissions can be assigned through the server's permissions manager.
+
+## Storage and security
+
+`proauth_players` uses UUID as its primary key and stores the current player name, BCrypt hash, registration and last-login epoch timestamps, last IP, and nullable world/X/Y/Z/yaw/pitch columns. `proauth_schema` retains the current version for compatibility; `proauth_schema_migrations` records each applied migration and timestamp. Migrations run in order, record each successful step, and use idempotent DDL so interrupted MySQL/MariaDB migrations can be safely retried. Database work and BCrypt operations run off the server thread; SQL values are always bound with prepared statements. SQLite and MySQL/MariaDB schema initialization is automatic and versioned.
+
+ProAuth never persists plaintext passwords. Password length is constrained to BCrypt's 72-byte input limit, and configurable lowercase/uppercase/number/symbol checks run before registration or password changes. Account lockouts apply by UUID and anti-bot join throttling applies by source IP. IP matching is not used as a login credential. Authentication failure, timeout, and database failure do not grant an authenticated state.
+
+PlaceholderAPI is optional and exposes `%proauth_authenticated%` and `%proauth_status%`. MiniMessage is supported in message/title configuration, and legacy `&` color codes can be used in place of MiniMessage. ProAuth uses Bukkit's permission API; it does not provide a separate Vault integration.
+
+## Validation status
+
+The isolated database tests cover TLS URL modes, schema migration/idempotence, legacy upgrades, and exact SQLite gameplay-location persistence across database reopen. A full Maven build and live Paper integration tests require the official Paper and PlaceholderAPI repositories to be reachable; Paper 26.3 runtime compatibility is not verified until those checks can run.

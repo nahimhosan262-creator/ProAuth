@@ -1,0 +1,42 @@
+name: ProAuth
+version: '${project.version}'
+main: io.proauth.ProAuthPlugin
+api-version: '26.3'
+authors: [ProAuth]
+description: Secure account registration and authentication.
+softdepend: [PlaceholderAPI]
+commands:
+  register:
+    description: Register your account.
+    usage: /register <password> <confirmPassword>
+  login:
+    description: Authenticate your account.
+    usage: /login <password>
+  logout:
+    description: End your current authenticated session.
+  changepassword:
+    description: Change your account password.
+    usage: /changepassword <oldPassword> <newPassword>
+  unregister:
+    description: Delete your account.
+    usage: /unregister <password>
+  auth:
+    description: ProAuth administration.
+permissions:
+  proauth.admin:
+    default: op
+    children:
+      proauth.reload: true
+      proauth.info: true
+      proauth.unregister: true
+      proauth.setlocation: true
+  proauth.reload:
+    default: op
+  proauth.bypass:
+    default: op
+  proauth.info:
+    default: op
+  proauth.unregister:
+    default: op
+  proauth.setlocation:
+    default: op
