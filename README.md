@@ -7,7 +7,7 @@ ProAuth is a Paper authentication plugin with UUID-keyed accounts, BCrypt passwo
 - Paper 26.3 and Java 25 or newer.
 - Maven 3.8.7 or newer to build from source. Build plugin versions and the archive timestamp are pinned in `pom.xml`.
 
-The Paper API is resolved from Paper's official Maven releases repository. A normal build and test run is:
+The Paper API is resolved from Paper's official Maven releases repository. Paper's Brigadier transitive dependency is resolved from Mojang's official libraries repository. A normal build and test run is:
 
 ```sh
 mvn -U clean verify
