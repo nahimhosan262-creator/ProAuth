@@ -7,7 +7,7 @@ ProAuth is a Paper authentication plugin with UUID-keyed accounts, BCrypt passwo
 - Paper 26.3 and Java 25 or newer.
 - Maven 3.8.7 or newer to build from source. Build plugin versions and the archive timestamp are pinned in `pom.xml`.
 
-The Paper API is resolved from Paper's official Maven repository. A normal build and test run is:
+The Paper API is resolved from Paper's official Maven releases repository. A normal build and test run is:
 
 ```sh
 mvn -U clean verify
@@ -15,31 +15,33 @@ mvn -U clean verify
 
 The output is `target/ProAuth-1.0.0.jar`. Paper API and PlaceholderAPI are compile-time/server-provided dependencies; HikariCP, SQLite JDBC, MySQL Connector/J, MariaDB Connector/J, and jBCrypt are included in the jar.
 
-To pin the exact Paper snapshot build published by Paper's official Maven metadata before building:
+Paper 26.3 publishes stable API coordinates as `26.3.build.<number>-stable`. To resolve the exact latest 26.3 API version from Paper's official Maven metadata before building:
 
 ```sh
-PAPER_METADATA='https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3-R0.1-SNAPSHOT/maven-metadata.xml'
+PAPER_METADATA='https://artifactory.papermc.io/artifactory/releases/io/papermc/paper/paper-api/maven-metadata.xml'
 curl -fsS "$PAPER_METADATA" -o /tmp/paper-api-maven-metadata.xml
 PAPER_VERSION="$(python3 - /tmp/paper-api-maven-metadata.xml <<'PY'
+import re
 import sys
 import xml.etree.ElementTree as ET
 
 root = ET.parse(sys.argv[1]).getroot()
-for entry in root.iter():
-    if entry.tag.rsplit("}", 1)[-1] != "snapshotVersion":
-        continue
-    fields = {child.tag.rsplit("}", 1)[-1]: child.text for child in entry}
-    if fields.get("extension") == "jar" and not fields.get("classifier"):
-        print(fields["value"])
-        break
-else:
-    raise SystemExit("No unclassified Paper API jar snapshot found in official metadata")
+versions = []
+for element in root.iter():
+    if element.tag.rsplit("}", 1)[-1] == "version" and element.text:
+        version = element.text.strip()
+        match = re.fullmatch(r"26\.3\.build\.(\d+)-stable", version)
+        if match:
+            versions.append((int(match.group(1)), version))
+if not versions:
+    raise SystemExit("Official Paper Maven metadata has no 26.3 stable paper-api version")
+print(max(versions)[1])
 PY
 )"
 mvn -U -Dpaper.version="$PAPER_VERSION" clean verify
 ```
 
-The timestamped version is read only from Paper's official metadata; no third-party API jar is needed. If the official repository is unreachable, the metadata step fails rather than substituting another artifact. Then retry the same commands when DNS/network access to `repo.papermc.io` is restored. Maven Central does not publish this Paper snapshot.
+The workflow resolves this version from the same official metadata and passes the exact version to Maven. If the official repository is unreachable or has no 26.3 stable API build, the build fails explicitly; it never substitutes an unofficial artifact. Maven Central does not publish Paper API.
 
 ## GitHub Actions
 
