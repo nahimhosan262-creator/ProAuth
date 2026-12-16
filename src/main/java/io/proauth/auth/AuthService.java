@@ -277,8 +277,7 @@ public final class AuthService implements AutoCloseable {
                         return CompletableFuture.completedFuture((String) null);
                     }
                     return CompletableFuture.supplyAsync(() -> BCrypt.hashpw(newPassword, BCrypt.gensalt(cost)), passwordExecutor)
-                            .thenCompose(hash -> database.updatePassword(uuid, hash))
-                            .thenApply(ignored -> hash);
+                            .thenCompose(hash -> database.updatePassword(uuid, hash).thenApply(ignored -> hash));
                 }).whenComplete((changed, failure) -> Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!player.isOnline()) {
                         return;
