@@ -78,6 +78,8 @@ All three configured locations persist in `locations.yml`; they are distinct key
 
 Before authentication, movement and world/inventory interactions are blocked. Only roots in `login.allowed-commands` are accepted; the shipped list is `register`, `login`, and `auth`. The `/auth` subcommands still enforce their own permissions.
 
+Tab completion suggests only `/auth` subcommands allowed by the sender's permissions and online player names for permitted player-target admin commands. Password arguments are never suggested.
+
 ## Admin commands and permissions
 
 | Command | Permission |

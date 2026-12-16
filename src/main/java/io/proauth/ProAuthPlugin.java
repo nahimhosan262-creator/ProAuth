@@ -40,8 +40,11 @@ public final class ProAuthPlugin extends JavaPlugin {
         PlayerAuthCommand playerCommand = new PlayerAuthCommand(auth, messages);
         for (String name : List.of("register", "login", "logout", "changepassword", "unregister")) {
             getCommand(name).setExecutor(playerCommand);
+            getCommand(name).setTabCompleter(playerCommand);
         }
-        getCommand("auth").setExecutor(new AuthCommand(this, auth, locations, messages));
+        AuthCommand authCommand = new AuthCommand(this, auth, locations, messages);
+        getCommand("auth").setExecutor(authCommand);
+        getCommand("auth").setTabCompleter(authCommand);
         getServer().getPluginManager().registerEvents(new AuthListener(this, auth, locations, messages), this);
         getServer().getScheduler().runTaskTimer(this, auth::tick, 20L, 20L);
         registerPlaceholderExpansion();

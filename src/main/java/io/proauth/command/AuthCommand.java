@@ -10,15 +10,18 @@ import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class AuthCommand implements CommandExecutor {
+public final class AuthCommand implements CommandExecutor, TabCompleter {
     private final ProAuthPlugin plugin;
     private final AuthService auth;
     private final LocationService locations;
@@ -50,6 +53,50 @@ public final class AuthCommand implements CommandExecutor {
             default -> messages.send(sender, "admin-usage");
         }
         return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) {
+            List<String> suggestions = new ArrayList<>();
+            suggestIfAllowed(suggestions, sender, args[0], "reload", "proauth.reload");
+            suggestIfAllowed(suggestions, sender, args[0], "setregister", "proauth.setlocation");
+            suggestIfAllowed(suggestions, sender, args[0], "setlogin", "proauth.setlocation");
+            suggestIfAllowed(suggestions, sender, args[0], "setspawn", "proauth.setlocation");
+            suggestIfAllowed(suggestions, sender, args[0], "location", "proauth.setlocation");
+            suggestIfAllowed(suggestions, sender, args[0], "status", "proauth.admin");
+            suggestIfAllowed(suggestions, sender, args[0], "info", "proauth.info");
+            suggestIfAllowed(suggestions, sender, args[0], "unregister", "proauth.unregister");
+            suggestIfAllowed(suggestions, sender, args[0], "changepassword", "proauth.admin");
+            return suggestions;
+        }
+
+        if (args.length == 2 && requiresPlayerTarget(sender, args[0])) {
+            String prefix = args[1].toLowerCase(Locale.ROOT);
+            return Bukkit.getOnlinePlayers().stream()
+                    .map(Player::getName)
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .toList();
+        }
+        return List.of();
+    }
+
+    private void suggestIfAllowed(List<String> suggestions, CommandSender sender, String input,
+                                 String candidate, String permission) {
+        if (sender.hasPermission(permission)
+                && candidate.startsWith(input.toLowerCase(Locale.ROOT))) {
+            suggestions.add(candidate);
+        }
+    }
+
+    private boolean requiresPlayerTarget(CommandSender sender, String subcommand) {
+        return switch (subcommand.toLowerCase(Locale.ROOT)) {
+            case "info" -> sender.hasPermission("proauth.info");
+            case "unregister" -> sender.hasPermission("proauth.unregister");
+            case "changepassword" -> sender.hasPermission("proauth.admin");
+            default -> false;
+        };
     }
 
     private void reload(CommandSender sender) {

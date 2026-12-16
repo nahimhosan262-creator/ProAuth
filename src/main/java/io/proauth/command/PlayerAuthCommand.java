@@ -5,11 +5,13 @@ import io.proauth.ui.MessageService;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
+import java.util.List;
 import java.util.Locale;
 
-public final class PlayerAuthCommand implements CommandExecutor {
+public final class PlayerAuthCommand implements CommandExecutor, TabCompleter {
     private final AuthService auth;
     private final MessageService messages;
 
@@ -57,5 +59,10 @@ public final class PlayerAuthCommand implements CommandExecutor {
             default -> messages.send(player, "admin-usage");
         }
         return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        return List.of();
     }
 }
