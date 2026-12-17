@@ -51,11 +51,11 @@ The workflow resolves this version from the same official metadata and passes th
 
 1. Copy `target/ProAuth-1.0.0.jar` to the server's `plugins` directory and start Paper once.
 2. Stop the server and configure `plugins/ProAuth/database.yml`. SQLite is the default and does not use network TLS settings. For MySQL or MariaDB, select `MYSQL` or `MARIADB` and set host, port, database, username, password, `use-ssl`, and pool size. TLS is enabled by default and verifies the server certificate and hostname (`VERIFY_IDENTITY` / `verify-full`). Keep the database hostname aligned with the certificate and install private CA certificates in Java's trust store. Disabling TLS is rejected for non-loopback hosts. Use a database account with access only to the ProAuth schema and protect the configuration file.
-3. Start the server and set Register Location and Default Spawn while standing at each destination:
+3. Start the server and configure where new players wait to register and where they go after registration:
 
    ```text
-   /auth setregister
-   /auth setspawn
+   /auth authspawn
+   /auth spawnset
    ```
 
 4. Configure titles, timeout, login policy, command allowlist, messages, and password policy in `config.yml`, `security.yml`, and `messages.yml`. Set `language` to `en` or `bn`; missing translations fall back to English. Override Bangla titles/subtitles/action bars under `ui.translations.bn`.
@@ -65,7 +65,7 @@ The workflow resolves this version from the same official metadata and passes th
 
 Changes to `database.yml` require a server restart; `/auth reload` reloads the other YAML configuration and locations but does not recreate the active connection pool.
 
-Register Location and Default Spawn persist in `locations.yml`. There is no separate Login Location or login spawn: registered players remain at their normal server join position while authentication is pending, then return to the exact saved gameplay location after successful login. After successful registration, new players are sent to the configured Default Spawn (`/auth setspawn`); if it is not configured, ProAuth uses the first loaded world's spawn. A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The Register Location is only where new/unregistered players wait to register; it is excluded from gameplay saves and rejected as a restoration destination. If a saved world is absent or stored coordinates are invalid, ProAuth uses the configured Default Spawn, then the first loaded world's spawn as a final fallback.
+Register Location and Default Spawn persist in `locations.yml`. Use `/auth authspawn` (legacy alias: `/auth setregister`) to set the position where unregistered new players wait when they join. Use `/auth spawnset` (legacy alias: `/auth setspawn`) to set the destination after registration and the fallback spawn. After successful registration, new players go to the configured Default Spawn; if it is not configured, ProAuth uses the first loaded world's spawn. Registered players return to the exact saved gameplay location after successful login, not either configured auth location. A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The Register Location is excluded from gameplay saves and rejected as a restoration destination. If a saved world is absent or stored coordinates are invalid, ProAuth uses the configured Default Spawn, then the first loaded world's spawn as a final fallback.
 
 ## Player commands
 
@@ -90,7 +90,7 @@ Tab completion suggests only `/auth` subcommands allowed by the sender's permiss
 | `/auth unregister <player>` | `proauth.unregister` |
 | `/auth changepassword <player> <password>` | `proauth.admin` |
 | `/auth status` | `proauth.admin` |
-| `/auth setregister`, `/auth setspawn`, `/auth location` | `proauth.setlocation` |
+| `/auth authspawn`, `/auth spawnset`, `/auth location` (legacy aliases: `/auth setregister`, `/auth setspawn`) | `proauth.setlocation` |
 | Authentication bypass | `proauth.bypass` |
 
 `proauth.admin` defaults to operators and inherits the other administrative permissions. `proauth.bypass` defaults to false, including for operators, so server owners and admins must register and log in too. Only grant bypass explicitly to trusted accounts that should skip authentication.

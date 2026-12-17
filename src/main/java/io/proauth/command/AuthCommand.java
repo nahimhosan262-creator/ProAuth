@@ -42,8 +42,8 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "reload" -> reload(sender);
-            case "setregister" -> setLocation(sender, "register", "proauth.setlocation");
-            case "setspawn" -> setLocation(sender, "spawn", "proauth.setlocation");
+            case "authspawn", "setregister" -> setLocation(sender, "register", "proauth.setlocation");
+            case "spawnset", "setspawn" -> setLocation(sender, "spawn", "proauth.setlocation");
             case "location" -> showLocations(sender);
             case "status" -> status(sender);
             case "info" -> info(sender, args);
@@ -59,6 +59,8 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> suggestions = new ArrayList<>();
             suggestIfAllowed(suggestions, sender, args[0], "reload", "proauth.reload");
+            suggestIfAllowed(suggestions, sender, args[0], "authspawn", "proauth.setlocation");
+            suggestIfAllowed(suggestions, sender, args[0], "spawnset", "proauth.setlocation");
             suggestIfAllowed(suggestions, sender, args[0], "setregister", "proauth.setlocation");
             suggestIfAllowed(suggestions, sender, args[0], "setspawn", "proauth.setlocation");
             suggestIfAllowed(suggestions, sender, args[0], "location", "proauth.setlocation");
