@@ -51,11 +51,10 @@ The workflow resolves this version from the same official metadata and passes th
 
 1. Copy `target/ProAuth-1.0.0.jar` to the server's `plugins` directory and start Paper once.
 2. Stop the server and configure `plugins/ProAuth/database.yml`. SQLite is the default and does not use network TLS settings. For MySQL or MariaDB, select `MYSQL` or `MARIADB` and set host, port, database, username, password, `use-ssl`, and pool size. TLS is enabled by default and verifies the server certificate and hostname (`VERIFY_IDENTITY` / `verify-full`). Keep the database hostname aligned with the certificate and install private CA certificates in Java's trust store. Disabling TLS is rejected for non-loopback hosts. Use a database account with access only to the ProAuth schema and protect the configuration file.
-3. Start the server and set the three independent points while standing at each destination:
+3. Start the server and set Register Location and Default Spawn while standing at each destination:
 
    ```text
    /auth setregister
-   /auth setlogin
    /auth setspawn
    ```
 
@@ -65,7 +64,7 @@ The workflow resolves this version from the same official metadata and passes th
 
 Changes to `database.yml` require a server restart; `/auth reload` reloads the other YAML configuration and locations but does not recreate the active connection pool.
 
-All three configured locations persist in `locations.yml`; they are distinct keys (`register`, `login`, `spawn`). After successful registration, players are sent to the configured Register Location (or the default spawn fallback if it is not configured). After successful login, they return to their saved gameplay location. A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The configured register/login points are excluded from saves and rejected as restoration destinations. If the saved world is absent or the stored coordinates are invalid, ProAuth uses the configured default spawn, then the first loaded world's spawn as a final fallback.
+Register Location and Default Spawn persist in `locations.yml`. There is no separate Login Location or login spawn: registered players remain at their normal server join position while authentication is pending, then return to the exact saved gameplay location after successful login. After successful registration, new players are sent to the configured Register Location (or the default spawn fallback if it is not configured). A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The configured Register Location is excluded from saves and rejected as a restoration destination. If the saved world is absent or the stored coordinates are invalid, ProAuth uses the configured default spawn, then the first loaded world's spawn as a final fallback.
 
 ## Player commands
 
@@ -90,7 +89,7 @@ Tab completion suggests only `/auth` subcommands allowed by the sender's permiss
 | `/auth unregister <player>` | `proauth.unregister` |
 | `/auth changepassword <player> <password>` | `proauth.admin` |
 | `/auth status` | `proauth.admin` |
-| `/auth setregister`, `/auth setlogin`, `/auth setspawn`, `/auth location` | `proauth.setlocation` |
+| `/auth setregister`, `/auth setspawn`, `/auth location` | `proauth.setlocation` |
 | Authentication bypass | `proauth.bypass` |
 
 `proauth.admin` defaults to operators and inherits the other administrative permissions except `proauth.bypass`. All permissions can be assigned through the server's permissions manager.

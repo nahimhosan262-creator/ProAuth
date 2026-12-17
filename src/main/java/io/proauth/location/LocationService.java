@@ -75,8 +75,7 @@ public final class LocationService {
         double radius = Math.max(0, plugin.getConfig().getDouble(
                 "locations.auth-location-protection-radius", 2.0));
         double radiusSquared = radius * radius;
-        return get("register").filter(location -> sameArea(candidate, location, radiusSquared)).isPresent()
-                || get("login").filter(location -> sameArea(candidate, location, radiusSquared)).isPresent();
+        return get("register").filter(location -> sameArea(candidate, location, radiusSquared)).isPresent();
     }
 
     private boolean sameArea(Location first, Location second, double radiusSquared) {

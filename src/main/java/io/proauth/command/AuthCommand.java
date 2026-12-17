@@ -43,7 +43,6 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "reload" -> reload(sender);
             case "setregister" -> setLocation(sender, "register", "proauth.setlocation");
-            case "setlogin" -> setLocation(sender, "login", "proauth.setlocation");
             case "setspawn" -> setLocation(sender, "spawn", "proauth.setlocation");
             case "location" -> showLocations(sender);
             case "status" -> status(sender);
@@ -61,7 +60,6 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
             List<String> suggestions = new ArrayList<>();
             suggestIfAllowed(suggestions, sender, args[0], "reload", "proauth.reload");
             suggestIfAllowed(suggestions, sender, args[0], "setregister", "proauth.setlocation");
-            suggestIfAllowed(suggestions, sender, args[0], "setlogin", "proauth.setlocation");
             suggestIfAllowed(suggestions, sender, args[0], "setspawn", "proauth.setlocation");
             suggestIfAllowed(suggestions, sender, args[0], "location", "proauth.setlocation");
             suggestIfAllowed(suggestions, sender, args[0], "status", "proauth.admin");
@@ -123,7 +121,7 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
     private void showLocations(CommandSender sender) {
         if (!require(sender, "proauth.setlocation")) return;
         messages.send(sender, "locations-header");
-        for (String key : new String[]{"register", "login", "spawn"}) {
+        for (String key : new String[]{"register", "spawn"}) {
             Optional<Location> location = locations.get(key);
             messages.send(sender, "location-line", Map.of("location", key,
                     "value", location.map(value -> value.getWorld().getName() + " "
