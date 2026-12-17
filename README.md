@@ -92,13 +92,15 @@ Tab completion suggests only `/auth` subcommands allowed by the sender's permiss
 | `/auth setregister`, `/auth setspawn`, `/auth location` | `proauth.setlocation` |
 | Authentication bypass | `proauth.bypass` |
 
-`proauth.admin` defaults to operators and inherits the other administrative permissions except `proauth.bypass`. All permissions can be assigned through the server's permissions manager.
+`proauth.admin` defaults to operators and inherits the other administrative permissions. `proauth.bypass` defaults to false, including for operators, so server owners and admins must register and log in too. Only grant bypass explicitly to trusted accounts that should skip authentication.
+
+Use an authenticated Minecraft account setup: keep `online-mode=true`, or, when using a proxy, configure Paper's secure Velocity/Bungee forwarding and firewall the backend from direct player connections. In offline mode without secure proxy forwarding, an attacker may impersonate an owner's name before registration; ProAuth cannot verify ownership of unauthenticated offline-mode names.
 
 ## Storage and security
 
 `proauth_players` uses UUID as its primary key and stores the current player name, BCrypt hash, registration and last-login epoch timestamps, last IP, and nullable world/X/Y/Z/yaw/pitch columns. `proauth_schema` retains the current version for compatibility; `proauth_schema_migrations` records each applied migration and timestamp. Migrations run in order, record each successful step, and use idempotent DDL so interrupted MySQL/MariaDB migrations can be safely retried. Database work and BCrypt operations run off the server thread; SQL values are always bound with prepared statements. SQLite and MySQL/MariaDB schema initialization is automatic and versioned.
 
-ProAuth never persists plaintext passwords. Password length is constrained to BCrypt's 72-byte input limit, and configurable lowercase/uppercase/number/symbol checks run before registration or password changes. Account lockouts apply by UUID and anti-bot join throttling applies by source IP. IP matching is not used as a login credential. Authentication failure, timeout, and database failure do not grant an authenticated state.
+ProAuth never persists plaintext passwords. Any non-empty password is accepted regardless of complexity, including a player's name; BCrypt's 72-byte UTF-8 input limit still applies. Account lockouts apply by UUID and anti-bot join throttling applies by source IP. IP matching is not used as a login credential. Authentication failure, timeout, and database failure do not grant an authenticated state.
 
 PlaceholderAPI is optional and exposes `%proauth_authenticated%` and `%proauth_status%`. MiniMessage is supported in message/title configuration, and legacy `&` color codes can be used in place of MiniMessage. ProAuth uses Bukkit's permission API; it does not provide a separate Vault integration.
 

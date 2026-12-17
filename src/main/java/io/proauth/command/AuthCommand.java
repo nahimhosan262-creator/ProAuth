@@ -214,7 +214,7 @@ public final class AuthCommand implements CommandExecutor, TabCompleter {
                                     if (failure != null) {
                                         if (failure instanceof IllegalArgumentException
                                                 || failure.getCause() instanceof IllegalArgumentException) {
-                                            messages.send(sender, "password-weak");
+                                            messages.send(sender, "password-length");
                                         } else {
                                             messages.send(sender, "db-error");
                                         }

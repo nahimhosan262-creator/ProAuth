@@ -4,8 +4,6 @@ welcome:
   register-message: "&aWelcome to {server}!"
   login-message: "&eWelcome back!"
 password:
-  minimum-length: 8
-  maximum-length: 72
   bcrypt-cost: 12
 login:
   timeout-seconds: 60

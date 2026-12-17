@@ -25,6 +25,9 @@ public final class ProAuthPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        if (!getServer().getOnlineMode()) {
+            getLogger().warning("Server online-mode is disabled. Configure secure proxy forwarding and block direct backend connections to prevent player-name impersonation.");
+        }
         saveDefaultConfig();
         saveIfMissing("database.yml");
         saveIfMissing("security.yml");

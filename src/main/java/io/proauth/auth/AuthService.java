@@ -12,11 +12,9 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.mindrot.jbcrypt.BCrypt;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -135,7 +133,7 @@ public final class AuthService implements AutoCloseable {
             messages.send(player, "password-mismatch");
             return;
         }
-        String validation = validatePassword(player, password);
+        String validation = validatePassword(password);
         if (validation != null) {
             sendPasswordValidation(player, validation);
             return;
@@ -263,7 +261,7 @@ public final class AuthService implements AutoCloseable {
             messages.send(player, "player-not-found");
             return;
         }
-        String validation = validatePassword(player, newPassword);
+        String validation = validatePassword(newPassword);
         if (validation != null) {
             sendPasswordValidation(player, validation);
             return;
@@ -399,7 +397,7 @@ public final class AuthService implements AutoCloseable {
     }
 
     public CompletableFuture<Void> adminChangePassword(UUID uuid, String playerName, String password) {
-        String validation = validatePassword(playerName, password);
+        String validation = validatePassword(password);
         if (validation != null) {
             return CompletableFuture.failedFuture(new IllegalArgumentException(validation));
         }
@@ -562,54 +560,12 @@ public final class AuthService implements AutoCloseable {
         return true;
     }
 
-    private String validatePassword(Player player, String password) {
-        String playerName = player == null ? null : player.getName();
-        return validatePassword(playerName, password);
-    }
-
-    private String validatePassword(String playerName, String password) {
-        int min = Math.max(1, plugin.getConfig().getInt("password.minimum-length", 8));
-        int max = Math.min(72, plugin.getConfig().getInt("password.maximum-length", 72));
-        int characterCount = password.codePointCount(0, password.length());
-        if (characterCount < min || characterCount > max
-                || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            return "password-length";
-        }
-        var security = plugin.getSecurityConfig();
-        boolean hasLowercase = false;
-        boolean hasUppercase = false;
-        boolean hasNumber = false;
-        boolean hasSymbol = false;
-        for (int offset = 0; offset < password.length();) {
-            int codePoint = password.codePointAt(offset);
-            hasLowercase |= Character.isLowerCase(codePoint);
-            hasUppercase |= Character.isUpperCase(codePoint);
-            hasNumber |= Character.isDigit(codePoint);
-            hasSymbol |= !Character.isLetterOrDigit(codePoint) && !Character.isWhitespace(codePoint);
-            offset += Character.charCount(codePoint);
-        }
-        if (security.getBoolean("password.require-lowercase", true) && !hasLowercase
-                || security.getBoolean("password.require-uppercase", true) && !hasUppercase
-                || security.getBoolean("password.require-number", true) && !hasNumber
-                || security.getBoolean("password.require-symbol", false) && !hasSymbol) {
-            return "password-weak";
-        }
-        if (playerName != null && security.getBoolean("password.reject-player-name", true)
-                && password.toLowerCase(Locale.ROOT).contains(playerName.toLowerCase(Locale.ROOT))) {
-            return "password-weak";
-        }
-        return null;
+    private String validatePassword(String password) {
+        return PasswordPolicy.accepts(password) ? null : "password-length";
     }
 
     private void sendPasswordValidation(Player player, String validation) {
-        if (validation.equals("password-length")) {
-            messages.send(player, validation, Map.of(
-                    "min", Integer.toString(Math.max(1, plugin.getConfig().getInt("password.minimum-length", 8))),
-                    "max", Integer.toString(Math.min(72, plugin.getConfig().getInt("password.maximum-length", 72)))
-            ));
-        } else {
-            messages.send(player, validation);
-        }
+        messages.send(player, validation);
     }
 
     private String playerIp(Player player) {

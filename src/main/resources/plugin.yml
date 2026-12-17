@@ -33,7 +33,7 @@ permissions:
   proauth.reload:
     default: op
   proauth.bypass:
-    default: op
+    default: false
   proauth.info:
     default: op
   proauth.unregister:

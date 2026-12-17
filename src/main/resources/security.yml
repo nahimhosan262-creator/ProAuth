@@ -1,9 +1,3 @@
-password:
-  require-lowercase: true
-  require-uppercase: true
-  require-number: true
-  require-symbol: false
-  reject-player-name: true
 anti-bot:
   enabled: true
   maximum-joins-per-ip: 10
