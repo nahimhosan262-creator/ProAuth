@@ -65,7 +65,7 @@ The workflow resolves this version from the same official metadata and passes th
 
 Changes to `database.yml` require a server restart; `/auth reload` reloads the other YAML configuration and locations but does not recreate the active connection pool.
 
-Register Location and Default Spawn persist in `locations.yml`. Use `/auth authspawn` (legacy alias: `/auth setregister`) to set the position where players wait for authentication when they join, including both new players and returning accounts. Use `/auth spawnset` (legacy alias: `/auth setspawn`) to set the destination after registration and the fallback spawn. After successful registration, new players go to the configured Default Spawn; if it is not configured, ProAuth uses the first loaded world's spawn. Returning accounts are sent back to their exact saved gameplay location after successful login, not either configured auth location. A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The Register Location is excluded from gameplay saves and rejected as a restoration destination. If a saved world is absent or stored coordinates are invalid, ProAuth uses the configured Default Spawn, then the first loaded world's spawn as a final fallback.
+Register Location and Default Spawn persist in `locations.yml`. Use `/auth authspawn` to set the position where players wait for authentication when they join, including both new players and returning accounts. Use `/auth spawnset` to set the destination after registration and the fallback spawn. After successful registration, new players go to the configured Default Spawn; if it is not configured, ProAuth uses the first loaded world's spawn. Returning accounts are sent back to their exact saved gameplay location after successful login, not either configured auth location. A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The Register Location is excluded from gameplay saves and rejected as a restoration destination. If a saved world is absent or stored coordinates are invalid, ProAuth uses the configured Default Spawn, then the first loaded world's spawn as a final fallback.
 
 ## Player commands
 
@@ -90,7 +90,7 @@ Tab completion suggests only `/auth` subcommands allowed by the sender's permiss
 | `/auth unregister <player>` | `proauth.unregister` |
 | `/auth changepassword <player> <password>` | `proauth.admin` |
 | `/auth status` | `proauth.admin` |
-| `/auth authspawn`, `/auth spawnset`, `/auth location` (legacy aliases: `/auth setregister`, `/auth setspawn`) | `proauth.setlocation` |
+| `/auth authspawn`, `/auth spawnset`, `/auth location` | `proauth.setlocation` |
 | Authentication bypass | `proauth.bypass` |
 
 `proauth.admin` defaults to operators and inherits the other administrative permissions. `proauth.bypass` defaults to false, including for operators, so server owners and admins must register and log in too. Only grant bypass explicitly to trusted accounts that should skip authentication.
