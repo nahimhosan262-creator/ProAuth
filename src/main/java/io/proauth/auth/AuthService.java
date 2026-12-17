@@ -489,6 +489,7 @@ public final class AuthService implements AutoCloseable {
 
     private void requireLogin(Player player) {
         states.put(player.getUniqueId(), State.LOGIN_REQUIRED);
+        teleportToAuth(player, "register");
         messages.send(player, "login-required");
         ui.show(player, false);
         scheduleTimeout(player);
