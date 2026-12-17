@@ -3,6 +3,15 @@ welcome:
   server-name: "Server"
   register-message: "&aWelcome to {server}!"
   login-message: "&eWelcome back!"
+  register-title: "&aWelcome to {server}!"
+  register-subtitle: "&fRegistration successful"
+  login-title: "&aWelcome back!"
+  login-subtitle: "&fLogin successful"
+  fade-in-ticks: 10
+  stay-ticks: 70
+  fade-out-ticks: 20
+bedrock:
+  require-authentication: false
 password:
   bcrypt-cost: 12
 login:

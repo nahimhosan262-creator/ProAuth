@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 
 public final class AuthUi {
     private final ProAuthPlugin plugin;
@@ -43,6 +44,27 @@ public final class AuthUi {
     public void actionBar(Player player, boolean registration) {
         String section = registration ? "register" : "login";
         player.sendActionBar(messages.component(configured(section, "actionbar")));
+    }
+
+    public void showWelcome(Player player, String title, String subtitle) {
+        String path = "welcome.";
+        player.showTitle(Title.title(
+                messages.component(title),
+                messages.component(subtitle),
+                Title.Times.times(
+                        Duration.ofMillis(ticks(path + "fade-in-ticks") * 50L),
+                        Duration.ofMillis(ticks(path + "stay-ticks") * 50L),
+                        Duration.ofMillis(ticks(path + "fade-out-ticks") * 50L)
+                )
+        ));
+    }
+
+    public String welcomeText(String path, String fallback, Map<String, String> replacements) {
+        String template = plugin.getConfig().getString(path, fallback);
+        for (Map.Entry<String, String> replacement : replacements.entrySet()) {
+            template = template.replace("{" + replacement.getKey() + "}", replacement.getValue());
+        }
+        return template;
     }
 
     private int ticks(String path) {

@@ -4,6 +4,7 @@ import io.proauth.ProAuthPlugin;
 import io.proauth.db.DatabaseManager;
 import io.proauth.db.LocationSnapshot;
 import io.proauth.db.PlayerData;
+import io.proauth.integration.FloodgateSupport;
 import io.proauth.location.LocationService;
 import io.proauth.ui.AuthUi;
 import io.proauth.ui.MessageService;
@@ -15,6 +16,7 @@ import org.mindrot.jbcrypt.BCrypt;
 import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,6 +32,7 @@ public final class AuthService implements AutoCloseable {
     private final LocationService locations;
     private final MessageService messages;
     private final AuthUi ui;
+    private final FloodgateSupport floodgate;
     private final ExecutorService passwordExecutor = Executors.newFixedThreadPool(2, runnable -> {
         Thread thread = new Thread(runnable, "ProAuth-Password");
         thread.setDaemon(true);
@@ -41,6 +44,7 @@ public final class AuthService implements AutoCloseable {
     private final Map<UUID, Long> lockedUntil = new ConcurrentHashMap<>();
     private final Map<UUID, Long> authDeadline = new ConcurrentHashMap<>();
     private final Map<UUID, Location> internalTeleports = new ConcurrentHashMap<>();
+    private final Set<UUID> bedrockAuthExempt = ConcurrentHashMap.newKeySet();
     private final Map<String, ArrayDeque<Long>> joinWindows = new ConcurrentHashMap<>();
     private volatile boolean databaseReady;
     private volatile boolean databaseFailed;
@@ -53,6 +57,7 @@ public final class AuthService implements AutoCloseable {
         this.locations = locations;
         this.messages = messages;
         this.ui = ui;
+        this.floodgate = new FloodgateSupport(plugin);
     }
 
     public void initialize() {
@@ -69,7 +74,7 @@ public final class AuthService implements AutoCloseable {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (states.get(player.getUniqueId()) == State.PENDING) {
                     loadAccount(player);
-                } else {
+                } else if (!isAuthenticated(player)) {
                     begin(player);
                 }
             }
@@ -77,8 +82,23 @@ public final class AuthService implements AutoCloseable {
     }
 
     public void begin(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (!plugin.getConfig().getBoolean("bedrock.require-authentication", false)
+                && floodgate.isFloodgatePlayer(uuid)) {
+            bedrockAuthExempt.add(uuid);
+            states.put(uuid, State.AUTHENTICATED);
+            String serverName = plugin.getConfig().getString("welcome.server-name", plugin.getServer().getName());
+            Map<String, String> replacements = Map.of("server", serverName);
+            ui.showWelcome(player,
+                    ui.welcomeText("welcome.login-title", "&aWelcome back!", replacements),
+                    ui.welcomeText("welcome.login-subtitle", "", replacements));
+            messages.sendConfigured(player,
+                    ui.welcomeText("welcome.login-message", "&eWelcome back!", replacements), Map.of());
+            return;
+        }
+        bedrockAuthExempt.remove(uuid);
         if (player.hasPermission("proauth.bypass")) {
-            states.put(player.getUniqueId(), State.AUTHENTICATED);
+            states.put(uuid, State.AUTHENTICATED);
             return;
         }
         if (databaseFailed) {
@@ -228,7 +248,7 @@ public final class AuthService implements AutoCloseable {
             messages.send(player, "login-required");
             return;
         }
-        if (player.hasPermission("proauth.bypass")) {
+        if (player.hasPermission("proauth.bypass") || bedrockAuthExempt.contains(player.getUniqueId())) {
             messages.send(player, "already-authenticated");
             return;
         }
@@ -327,7 +347,8 @@ public final class AuthService implements AutoCloseable {
     }
 
     public CompletableFuture<Void> saveLastLocation(Player player) {
-        if (!isAuthenticated(player) || player.hasPermission("proauth.bypass")) {
+        if (!isAuthenticated(player) || player.hasPermission("proauth.bypass")
+                || bedrockAuthExempt.contains(player.getUniqueId())) {
             return CompletableFuture.completedFuture(null);
         }
         Location location = player.getLocation();
@@ -365,6 +386,7 @@ public final class AuthService implements AutoCloseable {
         records.remove(uuid);
         authDeadline.remove(uuid);
         internalTeleports.remove(uuid);
+        bedrockAuthExempt.remove(uuid);
         if (!lockedUntil.containsKey(uuid)) {
             failedAttempts.remove(uuid);
         }
@@ -448,6 +470,12 @@ public final class AuthService implements AutoCloseable {
                     String serverName = plugin.getConfig().getString("welcome.server-name",
                             plugin.getServer().getName());
                     messages.sendConfigured(player, welcome, Map.of("server", serverName));
+                    String titlePath = registering ? "welcome.register-title" : "welcome.login-title";
+                    String subtitlePath = registering ? "welcome.register-subtitle" : "welcome.login-subtitle";
+                    String defaultSubtitle = registering ? "&fRegistration successful" : "&fLogin successful";
+                    ui.showWelcome(player,
+                            ui.welcomeText(titlePath, defaultWelcome, Map.of("server", serverName)),
+                            ui.welcomeText(subtitlePath, defaultSubtitle, Map.of("server", serverName)));
                 }));
     }
 

@@ -60,7 +60,8 @@ The workflow resolves this version from the same official metadata and passes th
 
 4. Configure titles, timeout, login policy, command allowlist, messages, and password policy in `config.yml`, `security.yml`, and `messages.yml`. Set `language` to `en` or `bn`; missing translations fall back to English. Override Bangla titles/subtitles/action bars under `ui.translations.bn`.
 5. MySQL/MariaDB stores the last observed IP for account administration, but IP matches never authenticate players; passwords are always required on join.
-6. Configure `welcome.server-name`, `welcome.register-message`, and `welcome.login-message` in `config.yml` for the post-registration and post-login welcome chat messages. They support legacy `&` colors and MiniMessage formatting; `{server}` is replaced by the configured server name.
+6. Configure `welcome.server-name`, `welcome.register-message`, and `welcome.login-message` in `config.yml` for welcome chat messages. `welcome.register-title`/`register-subtitle` and `welcome.login-title`/`login-subtitle` display the welcome on screen after registration/login. Titles support legacy `&` colors and MiniMessage formatting; `{server}` is replaced by the configured server name. Fade timings are configurable in ticks.
+7. Floodgate is optional. With Floodgate installed, `bedrock.require-authentication: false` lets identified Bedrock players skip account registration and login; set it to `true` to require authentication. Without Floodgate, Bedrock clients cannot be reliably identified and use the normal authentication flow.
 
 Changes to `database.yml` require a server restart; `/auth reload` reloads the other YAML configuration and locations but does not recreate the active connection pool.
 

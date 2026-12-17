@@ -4,7 +4,7 @@ main: io.proauth.ProAuthPlugin
 api-version: '26.3'
 authors: [ProAuth]
 description: Secure account registration and authentication.
-softdepend: [PlaceholderAPI]
+softdepend: [PlaceholderAPI, floodgate]
 commands:
   register:
     description: Register your account.
