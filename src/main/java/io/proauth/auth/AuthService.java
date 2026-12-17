@@ -436,7 +436,7 @@ public final class AuthService implements AutoCloseable {
 
     private void completeAuthentication(Player player, PlayerData record, boolean registering) {
         Location destination = registering
-                ? locations.get("register").orElseGet(() -> locations.restoreLocation(player, null))
+                ? locations.restoreLocation(player, null)
                 : locations.restoreLocation(player, record.lastLocation());
         UUID uuid = player.getUniqueId();
         states.put(uuid, State.AUTHENTICATING);
