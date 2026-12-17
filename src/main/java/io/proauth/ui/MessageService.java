@@ -51,4 +51,12 @@ public final class MessageService {
     public void send(CommandSender sender, String key, Map<String, String> replacements) {
         sender.sendMessage(text(key, replacements));
     }
+
+    public void sendConfigured(CommandSender sender, String template, Map<String, String> replacements) {
+        String message = template;
+        for (Map.Entry<String, String> replacement : replacements.entrySet()) {
+            message = message.replace("{" + replacement.getKey() + "}", replacement.getValue());
+        }
+        sender.sendMessage(component(message));
+    }
 }

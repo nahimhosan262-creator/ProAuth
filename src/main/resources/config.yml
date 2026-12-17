@@ -1,4 +1,8 @@
 language: en
+welcome:
+  server-name: "Server"
+  register-message: "&aWelcome to {server}!"
+  login-message: "&eWelcome back!"
 password:
   minimum-length: 8
   maximum-length: 72

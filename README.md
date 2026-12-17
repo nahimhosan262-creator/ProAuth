@@ -61,10 +61,11 @@ The workflow resolves this version from the same official metadata and passes th
 
 4. Configure titles, timeout, login policy, command allowlist, messages, and password policy in `config.yml`, `security.yml`, and `messages.yml`. Set `language` to `en` or `bn`; missing translations fall back to English. Override Bangla titles/subtitles/action bars under `ui.translations.bn`.
 5. MySQL/MariaDB stores the last observed IP for account administration, but IP matches never authenticate players; passwords are always required on join.
+6. Configure `welcome.server-name`, `welcome.register-message`, and `welcome.login-message` in `config.yml` for the post-registration and post-login welcome chat messages. They support legacy `&` colors and MiniMessage formatting; `{server}` is replaced by the configured server name.
 
 Changes to `database.yml` require a server restart; `/auth reload` reloads the other YAML configuration and locations but does not recreate the active connection pool.
 
-All three configured locations persist in `locations.yml`; they are distinct keys (`register`, `login`, `spawn`). A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The configured register/login points are excluded from saves and rejected as restoration destinations. If the saved world is absent or the stored coordinates are invalid, ProAuth uses the configured default spawn, then the first loaded world's spawn as a final fallback.
+All three configured locations persist in `locations.yml`; they are distinct keys (`register`, `login`, `spawn`). After successful registration, players are sent to the configured Register Location (or the default spawn fallback if it is not configured). After successful login, they return to their saved gameplay location. A player's gameplay location is captured on disconnect and on plugin shutdown only while authenticated, then stored in the account row. The configured register/login points are excluded from saves and rejected as restoration destinations. If the saved world is absent or the stored coordinates are invalid, ProAuth uses the configured default spawn, then the first loaded world's spawn as a final fallback.
 
 ## Player commands
 

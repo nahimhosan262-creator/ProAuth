@@ -164,7 +164,7 @@ public final class AuthService implements AutoCloseable {
                                 return;
                             }
                             records.put(uuid, data.get());
-                            completeAuthentication(player, data.get());
+                            completeAuthentication(player, data.get(), true);
                         }));
                     }
                 }));
@@ -207,7 +207,7 @@ public final class AuthService implements AutoCloseable {
                         failedAttempts.remove(uuid);
                         lockedUntil.remove(uuid);
                         messages.send(player, "login-success");
-                        completeAuthentication(player, record);
+                        completeAuthentication(player, record, false);
                     } else {
                         int failures = failedAttempts.merge(uuid, 1, Integer::sum);
                         int maximum = Math.max(1, plugin.getConfig().getInt("login.maximum-attempts", 5));
@@ -415,8 +415,10 @@ public final class AuthService implements AutoCloseable {
         return database.count();
     }
 
-    private void completeAuthentication(Player player, PlayerData record) {
-        Location destination = locations.restoreLocation(player, record.lastLocation());
+    private void completeAuthentication(Player player, PlayerData record, boolean registering) {
+        Location destination = registering
+                ? locations.get("register").orElseGet(() -> locations.restoreLocation(player, null))
+                : locations.restoreLocation(player, record.lastLocation());
         UUID uuid = player.getUniqueId();
         states.put(uuid, State.AUTHENTICATING);
         internalTeleports.put(uuid, destination.clone());
@@ -442,6 +444,13 @@ public final class AuthService implements AutoCloseable {
                     failedAttempts.remove(uuid);
                     lockedUntil.remove(uuid);
                     records.put(uuid, record);
+                    String welcomePath = registering ? "welcome.register-message" : "welcome.login-message";
+                    String defaultWelcome = registering
+                            ? "&aWelcome to {server}!" : "&eWelcome back!";
+                    String welcome = plugin.getConfig().getString(welcomePath, defaultWelcome);
+                    String serverName = plugin.getConfig().getString("welcome.server-name",
+                            plugin.getServer().getName());
+                    messages.sendConfigured(player, welcome, Map.of("server", serverName));
                 }));
     }
 
