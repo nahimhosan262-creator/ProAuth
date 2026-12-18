@@ -44,6 +44,7 @@ public final class AuthService implements AutoCloseable {
     private final Map<UUID, Long> lockedUntil = new ConcurrentHashMap<>();
     private final Map<UUID, Long> authDeadline = new ConcurrentHashMap<>();
     private final Map<UUID, Location> internalTeleports = new ConcurrentHashMap<>();
+    private final Map<UUID, CompletableFuture<Boolean>> teleportQueues = new ConcurrentHashMap<>();
     private final Set<UUID> bedrockAuthExempt = ConcurrentHashMap.newKeySet();
     private final Map<String, ArrayDeque<Long>> joinWindows = new ConcurrentHashMap<>();
     private volatile boolean databaseReady;
@@ -440,21 +441,18 @@ public final class AuthService implements AutoCloseable {
                 : locations.restoreLocation(player, record.lastLocation());
         UUID uuid = player.getUniqueId();
         states.put(uuid, State.AUTHENTICATING);
-        internalTeleports.put(uuid, destination.clone());
-        player.teleportAsync(destination).whenComplete((success, failure) ->
+        queueInternalTeleport(player, destination).whenComplete((restored, failure) ->
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!player.isOnline()) {
-                        internalTeleports.remove(uuid);
                         return;
                     }
-                    boolean restored = failure == null && Boolean.TRUE.equals(success);
-                    if (!restored) {
+                    boolean teleportSucceeded = failure == null && Boolean.TRUE.equals(restored);
+                    if (!teleportSucceeded) {
                         plugin.getLogger().warning("Async gameplay-location restoration failed for " + uuid
                                 + (failure == null ? "." : ": " + rootMessage(failure)));
-                        restored = player.teleport(destination);
+                        teleportSucceeded = player.teleport(destination);
                     }
-                    internalTeleports.remove(uuid);
-                    if (!restored) {
+                    if (!teleportSucceeded) {
                         player.kick(messages.text("teleport-error"));
                         return;
                     }
@@ -501,18 +499,44 @@ public final class AuthService implements AutoCloseable {
             plugin.getLogger().warning("No " + key + " location is configured; falling back to default spawn.");
             target = locations.get("spawn");
         }
-        target.ifPresent(location -> {
-            UUID uuid = player.getUniqueId();
-            internalTeleports.put(uuid, location.clone());
-            player.teleportAsync(location).whenComplete((success, failure) ->
+        target.ifPresent(location -> queueInternalTeleport(player, location)
+                .whenComplete((success, failure) ->
                     Bukkit.getScheduler().runTask(plugin, () -> {
-                        internalTeleports.remove(uuid);
                         if (failure != null || !Boolean.TRUE.equals(success)) {
-                            plugin.getLogger().warning("Could not teleport " + uuid + " to " + key
+                            plugin.getLogger().warning("Could not teleport " + player.getUniqueId() + " to " + key
                                     + " location" + (failure == null ? "." : ": " + rootMessage(failure)));
                         }
-                    }));
-        });
+                    })));
+    }
+
+    private CompletableFuture<Boolean> queueInternalTeleport(Player player, Location destination) {
+        UUID uuid = player.getUniqueId();
+        CompletableFuture<Boolean> queued = new CompletableFuture<>();
+        CompletableFuture<Boolean> previous = teleportQueues.put(uuid, queued);
+        Runnable startTeleport = () -> {
+            if (!player.isOnline()) {
+                queued.complete(false);
+                return;
+            }
+            Location expected = destination.clone();
+            internalTeleports.put(uuid, expected);
+            player.teleportAsync(destination).whenComplete((success, failure) -> {
+                internalTeleports.remove(uuid, expected);
+                if (failure != null) {
+                    queued.completeExceptionally(failure);
+                } else {
+                    queued.complete(Boolean.TRUE.equals(success));
+                }
+            });
+        };
+        if (previous == null) {
+            startTeleport.run();
+        } else {
+            previous.whenComplete((ignored, failure) ->
+                    Bukkit.getScheduler().runTask(plugin, startTeleport));
+        }
+        queued.whenComplete((ignored, failure) -> teleportQueues.remove(uuid, queued));
+        return queued;
     }
 
     private void scheduleTimeout(Player player) {
