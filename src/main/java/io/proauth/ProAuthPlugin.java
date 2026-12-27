@@ -6,6 +6,7 @@ import io.proauth.command.PlayerAuthCommand;
 import io.proauth.db.DatabaseManager;
 import io.proauth.listener.AuthListener;
 import io.proauth.location.LocationService;
+import io.proauth.ui.AuthBossBar;
 import io.proauth.ui.AuthUi;
 import io.proauth.ui.MessageService;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -22,6 +23,7 @@ public final class ProAuthPlugin extends JavaPlugin {
     private LocationService locations;
     private MessageService messages;
     private AuthService auth;
+    private AuthBossBar bossBar;
 
     @Override
     public void onEnable() {
@@ -39,6 +41,7 @@ public final class ProAuthPlugin extends JavaPlugin {
         messages = new MessageService(this);
         AuthUi ui = new AuthUi(this, messages);
         auth = new AuthService(this, database, locations, messages, ui);
+        bossBar = new AuthBossBar(this, auth, ui);
 
         PlayerAuthCommand playerCommand = new PlayerAuthCommand(auth, messages);
         for (String name : List.of("register", "login", "logout", "changepassword", "unregister")) {
@@ -49,7 +52,9 @@ public final class ProAuthPlugin extends JavaPlugin {
         getCommand("auth").setExecutor(authCommand);
         getCommand("auth").setTabCompleter(authCommand);
         getServer().getPluginManager().registerEvents(new AuthListener(this, auth, locations, messages), this);
+        getServer().getPluginManager().registerEvents(bossBar, this);
         getServer().getScheduler().runTaskTimer(this, auth::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, bossBar::tick, 20L, 20L);
         registerPlaceholderExpansion();
         auth.initialize();
         getLogger().info("ProAuth is enabled; database initialization is running asynchronously.");
@@ -86,6 +91,9 @@ public final class ProAuthPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (bossBar != null) {
+            bossBar.close();
+        }
         if (auth != null) {
             getServer().getOnlinePlayers().forEach(auth::saveLastLocation);
             auth.close();
