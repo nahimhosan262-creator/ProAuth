@@ -23,10 +23,15 @@ login:
     - login
     - auth
 ui:
+  bossbar:
+    enabled: true
+    color: YELLOW
+    style: PROGRESS
   register:
     title: "<gold><bold>REGISTER</bold></gold>"
     subtitle: "<gray>Please Register Your Account</gray>"
     actionbar: "<yellow>Use /register password confirmPassword</yellow>"
+    bossbar: "<gold>Register: /register password confirmPassword — <white>{seconds}s</white> left</gold>"
     fade-in-ticks: 10
     stay-ticks: 70
     fade-out-ticks: 20
@@ -35,6 +40,7 @@ ui:
     title: "<aqua><bold>LOGIN</bold></aqua>"
     subtitle: "<gray>Please Login to Continue</gray>"
     actionbar: "<yellow>Use /login password</yellow>"
+    bossbar: "<aqua>Login: /login password — <white>{seconds}s</white> left</aqua>"
     fade-in-ticks: 10
     stay-ticks: 70
     fade-out-ticks: 20
@@ -45,9 +51,11 @@ ui:
         title: "<gold><bold>নিবন্ধন</bold></gold>"
         subtitle: "<gray>আপনার অ্যাকাউন্ট নিবন্ধন করুন</gray>"
         actionbar: "<yellow>ব্যবহার করুন: /register password confirmPassword</yellow>"
+        bossbar: "<gold>নিবন্ধন: /register password confirmPassword — <white>{seconds} সেকেন্ড</white> বাকি</gold>"
       login:
         title: "<aqua><bold>লগইন</bold></aqua>"
         subtitle: "<gray>চালিয়ে যেতে লগইন করুন</gray>"
         actionbar: "<yellow>ব্যবহার করুন: /login password</yellow>"
+        bossbar: "<aqua>লগইন: /login password — <white>{seconds} সেকেন্ড</white> বাকি</aqua>"
 locations:
   auth-location-protection-radius: 2.0

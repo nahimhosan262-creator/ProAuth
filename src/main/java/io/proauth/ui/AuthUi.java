@@ -1,17 +1,24 @@
 package io.proauth.ui;
 
 import io.proauth.ProAuthPlugin;
+import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class AuthUi {
     private final ProAuthPlugin plugin;
     private final MessageService messages;
+    private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
+    private final Set<String> warnedBossBarValues = ConcurrentHashMap.newKeySet();
 
     public AuthUi(ProAuthPlugin plugin, MessageService messages) {
         this.plugin = plugin;
@@ -44,6 +51,67 @@ public final class AuthUi {
     public void actionBar(Player player, boolean registration) {
         String section = registration ? "register" : "login";
         player.sendActionBar(messages.component(configured(section, "actionbar")));
+    }
+
+    public void bossBar(Player player, boolean registration, long remainingMillis, long totalMillis) {
+        if (!plugin.getConfig().getBoolean("ui.bossbar.enabled", true)) {
+            hideBossBar(player);
+            return;
+        }
+        String section = registration ? "register" : "login";
+        String template = configured(section, "bossbar");
+        if (template.isBlank()) {
+            template = registration
+                    ? "<yellow>Use /register password confirmPassword — {seconds}s</yellow>"
+                    : "<yellow>Use /login password — {seconds}s</yellow>";
+        }
+        long seconds = Math.max(0, (remainingMillis + 999) / 1000);
+        template = template.replace("{seconds}", Long.toString(seconds));
+        float progress = totalMillis <= 0 ? 0f
+                : (float) Math.max(0.0, Math.min(1.0, (double) remainingMillis / totalMillis));
+        BossBar bar = bossBars.get(player.getUniqueId());
+        if (bar == null) {
+            bar = BossBar.bossBar(messages.component(template), progress,
+                    bossBarEnum(BossBar.Color.class, "ui.bossbar.color", BossBar.Color.YELLOW),
+                    bossBarEnum(BossBar.Overlay.class, "ui.bossbar.style", BossBar.Overlay.PROGRESS));
+            bossBars.put(player.getUniqueId(), bar);
+            player.showBossBar(bar);
+        } else {
+            bar.name(messages.component(template));
+            bar.progress(progress);
+            bar.color(bossBarEnum(BossBar.Color.class, "ui.bossbar.color", BossBar.Color.YELLOW));
+            bar.overlay(bossBarEnum(BossBar.Overlay.class, "ui.bossbar.style", BossBar.Overlay.PROGRESS));
+        }
+    }
+
+    public void hideBossBar(Player player) {
+        BossBar bar = bossBars.remove(player.getUniqueId());
+        if (bar != null) {
+            player.hideBossBar(bar);
+        }
+    }
+
+    public void hideAllBossBars() {
+        bossBars.forEach((uuid, bar) -> {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) {
+                player.hideBossBar(bar);
+            }
+        });
+        bossBars.clear();
+    }
+
+    private <E extends Enum<E>> E bossBarEnum(Class<E> type, String path, E fallback) {
+        String name = plugin.getConfig().getString(path, fallback.name());
+        try {
+            return Enum.valueOf(type, name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            if (warnedBossBarValues.add(path + ":" + name)) {
+                plugin.getLogger().warning("Unknown boss bar value '" + name + "' at " + path
+                        + "; using " + fallback.name() + ".");
+            }
+            return fallback;
+        }
     }
 
     public void showWelcome(Player player, String title, String subtitle) {
