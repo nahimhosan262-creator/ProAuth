@@ -41,7 +41,7 @@ public final class ProAuthPlugin extends JavaPlugin {
         messages = new MessageService(this);
         AuthUi ui = new AuthUi(this, messages);
         auth = new AuthService(this, database, locations, messages, ui);
-        bossBar = new AuthBossBar(this, auth, ui);
+        bossBar = new AuthBossBar(auth, ui);
 
         PlayerAuthCommand playerCommand = new PlayerAuthCommand(auth, messages);
         for (String name : List.of("register", "login", "logout", "changepassword", "unregister")) {
@@ -76,6 +76,12 @@ public final class ProAuthPlugin extends JavaPlugin {
     public void reloadAll() {
         loadConfigurations();
         locations.reload();
+        if (auth != null) {
+            auth.refreshTimeouts();
+        }
+        if (bossBar != null) {
+            bossBar.tick();
+        }
     }
 
     private void registerPlaceholderExpansion() {

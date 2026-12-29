@@ -1,6 +1,7 @@
 package io.proauth.ui;
 
 import io.proauth.ProAuthPlugin;
+import io.proauth.auth.AuthTimeoutSnapshot;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
@@ -65,10 +66,10 @@ public final class AuthUi {
                     ? "<yellow>Use /register password confirmPassword — {seconds}s</yellow>"
                     : "<yellow>Use /login password — {seconds}s</yellow>";
         }
-        long seconds = Math.max(0, (remainingMillis + 999) / 1000);
+        AuthTimeoutSnapshot snapshot = new AuthTimeoutSnapshot(remainingMillis, totalMillis);
+        long seconds = snapshot.remainingSeconds();
         template = template.replace("{seconds}", Long.toString(seconds));
-        float progress = totalMillis <= 0 ? 0f
-                : (float) Math.max(0.0, Math.min(1.0, (double) remainingMillis / totalMillis));
+        float progress = snapshot.progress();
         BossBar bar = bossBars.get(player.getUniqueId());
         if (bar == null) {
             bar = BossBar.bossBar(messages.component(template), progress,

@@ -42,7 +42,7 @@ public final class AuthService implements AutoCloseable {
     private final Map<UUID, PlayerData> records = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> failedAttempts = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lockedUntil = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> authDeadline = new ConcurrentHashMap<>();
+    private final AuthTimeoutTracker timeouts = new AuthTimeoutTracker();
     private final Map<UUID, Location> internalTeleports = new ConcurrentHashMap<>();
     private final Map<UUID, CompletableFuture<Boolean>> teleportQueues = new ConcurrentHashMap<>();
     private final Set<UUID> bedrockAuthExempt = ConcurrentHashMap.newKeySet();
@@ -385,7 +385,8 @@ public final class AuthService implements AutoCloseable {
         UUID uuid = player.getUniqueId();
         states.remove(uuid);
         records.remove(uuid);
-        authDeadline.remove(uuid);
+        timeouts.remove(uuid);
+        ui.hideBossBar(player);
         internalTeleports.remove(uuid);
         bedrockAuthExempt.remove(uuid);
         if (!lockedUntil.containsKey(uuid)) {
@@ -457,7 +458,8 @@ public final class AuthService implements AutoCloseable {
                         return;
                     }
                     states.put(uuid, State.AUTHENTICATED);
-                    authDeadline.remove(uuid);
+                    timeouts.remove(uuid);
+                    ui.hideBossBar(player);
                     failedAttempts.remove(uuid);
                     lockedUntil.remove(uuid);
                     records.put(uuid, record);
@@ -540,9 +542,21 @@ public final class AuthService implements AutoCloseable {
     }
 
     private void scheduleTimeout(Player player) {
-        long deadline = System.currentTimeMillis()
-                + Math.max(1, plugin.getConfig().getLong("login.timeout-seconds", 60)) * 1000;
-        authDeadline.put(player.getUniqueId(), deadline);
+        long durationMillis = timeoutMillis();
+        timeouts.start(player.getUniqueId(), System.currentTimeMillis(), durationMillis);
+        ui.bossBar(player, isState(player, State.REGISTER_REQUIRED), durationMillis, durationMillis);
+    }
+
+    public void refreshTimeouts() {
+        timeouts.updateDuration(timeoutMillis());
+    }
+
+    public Optional<AuthTimeoutSnapshot> timeoutSnapshot(UUID uuid) {
+        return timeouts.snapshot(uuid, System.currentTimeMillis());
+    }
+
+    private long timeoutMillis() {
+        return Math.max(1L, plugin.getConfig().getLong("login.timeout-seconds", 60)) * 1_000L;
     }
 
     public void tick() {
@@ -566,15 +580,17 @@ public final class AuthService implements AutoCloseable {
                 }
             });
         }
-        for (Map.Entry<UUID, Long> entry : authDeadline.entrySet()) {
-            if (entry.getValue() <= now) {
-                Player player = Bukkit.getPlayer(entry.getKey());
+        for (Map.Entry<UUID, AuthTimeoutTracker.Entry> entry : timeouts.entries()) {
+            UUID uuid = entry.getKey();
+            if (entry.getValue().deadlineMillis() <= now) {
+                Player player = Bukkit.getPlayer(uuid);
                 if (player != null && !isAuthenticated(player)) {
-                    authDeadline.remove(entry.getKey());
+                    timeouts.remove(uuid);
+                    ui.hideBossBar(player);
                     player.kick(messages.text("timed-out"));
                 }
             } else {
-                Player player = Bukkit.getPlayer(entry.getKey());
+                Player player = Bukkit.getPlayer(uuid);
                 if (player != null) {
                     ui.actionBar(player, isState(player, State.REGISTER_REQUIRED));
                 }
