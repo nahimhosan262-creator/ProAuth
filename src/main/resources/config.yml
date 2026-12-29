@@ -25,8 +25,17 @@ login:
 ui:
   bossbar:
     enabled: true
+    # Colors: PINK, BLUE, RED, GREEN, YELLOW, PURPLE, WHITE
     color: YELLOW
+    # Styles: PROGRESS, NOTCHED_6, NOTCHED_10, NOTCHED_12, NOTCHED_20
     style: PROGRESS
+    # Shown directly below the countdown boss bar; supports MiniMessage, '&' colors, and {seconds}
+    label:
+      enabled: true
+      text: "<aqua><bold>Auth Timer</bold></aqua>"
+      color: WHITE
+      style: PROGRESS
+      progress: 0.0
   register:
     title: "<gold><bold>REGISTER</bold></gold>"
     subtitle: "<gray>Please Register Your Account</gray>"

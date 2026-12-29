@@ -19,6 +19,7 @@ public final class AuthUi {
     private final ProAuthPlugin plugin;
     private final MessageService messages;
     private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
+    private final Map<UUID, BossBar> labelBossBars = new ConcurrentHashMap<>();
     private final Set<String> warnedBossBarValues = ConcurrentHashMap.newKeySet();
 
     public AuthUi(ProAuthPlugin plugin, MessageService messages) {
@@ -67,39 +68,77 @@ public final class AuthUi {
                     : "<yellow>Use /login password — {seconds}s</yellow>";
         }
         AuthTimeoutSnapshot snapshot = new AuthTimeoutSnapshot(remainingMillis, totalMillis);
-        long seconds = snapshot.remainingSeconds();
-        template = template.replace("{seconds}", Long.toString(seconds));
-        float progress = snapshot.progress();
-        BossBar bar = bossBars.get(player.getUniqueId());
+        String seconds = Long.toString(snapshot.remainingSeconds());
+        updateBar(bossBars, player, template.replace("{seconds}", seconds), snapshot.progress(),
+                "ui.bossbar.color", BossBar.Color.YELLOW,
+                "ui.bossbar.style", BossBar.Overlay.PROGRESS);
+
+        if (!plugin.getConfig().getBoolean("ui.bossbar.label.enabled", true)) {
+            hideBar(labelBossBars, player);
+            return;
+        }
+        String label = configuredBossBarLabel();
+        if (label.isBlank()) {
+            hideBar(labelBossBars, player);
+            return;
+        }
+        double rawProgress = plugin.getConfig().getDouble("ui.bossbar.label.progress", 0.0);
+        float labelProgress = Double.isFinite(rawProgress)
+                ? (float) Math.max(0.0, Math.min(1.0, rawProgress)) : 0.0f;
+        updateBar(labelBossBars, player, label.replace("{seconds}", seconds), labelProgress,
+                "ui.bossbar.label.color", BossBar.Color.WHITE,
+                "ui.bossbar.label.style", BossBar.Overlay.PROGRESS);
+    }
+
+    private void updateBar(Map<UUID, BossBar> store, Player player, String text, float progress,
+                           String colorPath, BossBar.Color fallbackColor,
+                           String stylePath, BossBar.Overlay fallbackStyle) {
+        BossBar.Color color = bossBarEnum(BossBar.Color.class, colorPath, fallbackColor);
+        BossBar.Overlay style = bossBarEnum(BossBar.Overlay.class, stylePath, fallbackStyle);
+        BossBar bar = store.get(player.getUniqueId());
         if (bar == null) {
-            bar = BossBar.bossBar(messages.component(template), progress,
-                    bossBarEnum(BossBar.Color.class, "ui.bossbar.color", BossBar.Color.YELLOW),
-                    bossBarEnum(BossBar.Overlay.class, "ui.bossbar.style", BossBar.Overlay.PROGRESS));
-            bossBars.put(player.getUniqueId(), bar);
+            bar = BossBar.bossBar(messages.component(text), progress, color, style);
+            store.put(player.getUniqueId(), bar);
             player.showBossBar(bar);
         } else {
-            bar.name(messages.component(template));
+            bar.name(messages.component(text));
             bar.progress(progress);
-            bar.color(bossBarEnum(BossBar.Color.class, "ui.bossbar.color", BossBar.Color.YELLOW));
-            bar.overlay(bossBarEnum(BossBar.Overlay.class, "ui.bossbar.style", BossBar.Overlay.PROGRESS));
+            bar.color(color);
+            bar.overlay(style);
         }
     }
 
     public void hideBossBar(Player player) {
-        BossBar bar = bossBars.remove(player.getUniqueId());
+        hideBar(bossBars, player);
+        hideBar(labelBossBars, player);
+    }
+
+    private void hideBar(Map<UUID, BossBar> store, Player player) {
+        BossBar bar = store.remove(player.getUniqueId());
         if (bar != null) {
             player.hideBossBar(bar);
         }
     }
 
     public void hideAllBossBars() {
-        bossBars.forEach((uuid, bar) -> {
+        hideAllBars(bossBars);
+        hideAllBars(labelBossBars);
+    }
+
+    private void hideAllBars(Map<UUID, BossBar> store) {
+        store.forEach((uuid, bar) -> {
             Player player = Bukkit.getPlayer(uuid);
             if (player != null) {
                 player.hideBossBar(bar);
             }
         });
-        bossBars.clear();
+        store.clear();
+    }
+
+    private String configuredBossBarLabel() {
+        String language = plugin.getConfig().getString("language", "en").toLowerCase(Locale.ROOT);
+        String fallback = plugin.getConfig().getString("ui.bossbar.label.text", "<aqua><bold>Auth Timer</bold></aqua>");
+        return plugin.getConfig().getString("ui.translations." + language + ".bossbar.label", fallback);
     }
 
     private <E extends Enum<E>> E bossBarEnum(Class<E> type, String path, E fallback) {
