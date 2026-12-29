@@ -1,5 +1,6 @@
 package io.proauth;
 
+import io.proauth.auth.AuthIsolation;
 import io.proauth.auth.AuthService;
 import io.proauth.command.AuthCommand;
 import io.proauth.command.PlayerAuthCommand;
@@ -22,6 +23,7 @@ public final class ProAuthPlugin extends JavaPlugin {
     private DatabaseManager database;
     private LocationService locations;
     private MessageService messages;
+    private AuthIsolation isolation;
     private AuthService auth;
     private AuthBossBar bossBar;
 
@@ -37,10 +39,12 @@ public final class ProAuthPlugin extends JavaPlugin {
         saveIfMissing("locations.yml");
         loadConfigurations();
         database = new DatabaseManager(this);
+        isolation = new AuthIsolation(this);
+        isolation.ensureVoidWorld();
         locations = new LocationService(this);
         messages = new MessageService(this);
         AuthUi ui = new AuthUi(this, messages);
-        auth = new AuthService(this, database, locations, messages, ui);
+        auth = new AuthService(this, database, locations, messages, ui, isolation);
         bossBar = new AuthBossBar(auth, ui);
 
         PlayerAuthCommand playerCommand = new PlayerAuthCommand(auth, messages);
@@ -76,6 +80,9 @@ public final class ProAuthPlugin extends JavaPlugin {
     public void reloadAll() {
         loadConfigurations();
         locations.reload();
+        if (isolation != null) {
+            isolation.reload();
+        }
         if (auth != null) {
             auth.refreshTimeouts();
         }
@@ -104,6 +111,9 @@ public final class ProAuthPlugin extends JavaPlugin {
             getServer().getOnlinePlayers().forEach(auth::saveLastLocation);
             auth.close();
         }
+        if (isolation != null) {
+            isolation.close();
+        }
         if (database != null) {
             database.close();
         }
@@ -124,6 +134,10 @@ public final class ProAuthPlugin extends JavaPlugin {
 
     public LocationService getLocations() {
         return locations;
+    }
+
+    public AuthIsolation getIsolation() {
+        return isolation;
     }
 
     public AuthService getAuth() {

@@ -68,3 +68,10 @@ ui:
         bossbar: "<aqua>লগইন: /login password — <white>{seconds} সেকেন্ড</white> বাকি</aqua>"
 locations:
   auth-location-protection-radius: 2.0
+isolation:
+  enabled: true
+  use-void-world: true
+  world-name: "proauth_void"
+  hide-players: true
+  blindness: true
+  darkness: true

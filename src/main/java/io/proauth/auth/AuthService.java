@@ -32,6 +32,7 @@ public final class AuthService implements AutoCloseable {
     private final LocationService locations;
     private final MessageService messages;
     private final AuthUi ui;
+    private final AuthIsolation isolation;
     private final FloodgateSupport floodgate;
     private final ExecutorService passwordExecutor = Executors.newFixedThreadPool(2, runnable -> {
         Thread thread = new Thread(runnable, "ProAuth-Password");
@@ -52,12 +53,13 @@ public final class AuthService implements AutoCloseable {
     private long lastJoinWindowCleanup;
 
     public AuthService(ProAuthPlugin plugin, DatabaseManager database, LocationService locations,
-                       MessageService messages, AuthUi ui) {
+                       MessageService messages, AuthUi ui, AuthIsolation isolation) {
         this.plugin = plugin;
         this.database = database;
         this.locations = locations;
         this.messages = messages;
         this.ui = ui;
+        this.isolation = isolation;
         this.floodgate = new FloodgateSupport(plugin);
     }
 
@@ -88,6 +90,8 @@ public final class AuthService implements AutoCloseable {
                 && floodgate.isFloodgatePlayer(uuid)) {
             bedrockAuthExempt.add(uuid);
             states.put(uuid, State.AUTHENTICATED);
+            isolation.release(player);
+            isolation.syncVisibility(player);
             String serverName = plugin.getConfig().getString("welcome.server-name", plugin.getServer().getName());
             Map<String, String> replacements = Map.of("server", serverName);
             ui.showWelcome(player,
@@ -100,6 +104,8 @@ public final class AuthService implements AutoCloseable {
         bedrockAuthExempt.remove(uuid);
         if (player.hasPermission("proauth.bypass")) {
             states.put(uuid, State.AUTHENTICATED);
+            isolation.release(player);
+            isolation.syncVisibility(player);
             return;
         }
         if (databaseFailed) {
@@ -107,6 +113,8 @@ public final class AuthService implements AutoCloseable {
             return;
         }
         if (states.get(player.getUniqueId()) == State.PENDING && !databaseReady) {
+            isolation.isolate(player);
+            teleportToAuth(player, "register");
             return;
         }
         if (!allowJoin(player)) {
@@ -119,6 +127,8 @@ public final class AuthService implements AutoCloseable {
             failedAttempts.remove(player.getUniqueId());
         }
         states.put(player.getUniqueId(), State.PENDING);
+        isolation.isolate(player);
+        teleportToAuth(player, "register");
         if (!databaseReady) {
             return;
         }
@@ -266,6 +276,8 @@ public final class AuthService implements AutoCloseable {
                         return;
                     }
                     states.put(uuid, State.LOGIN_REQUIRED);
+                    isolation.isolate(player);
+                    teleportToAuth(player, "register");
                     messages.send(player, "logout-success");
                     ui.show(player, false);
                     scheduleTimeout(player);
@@ -337,6 +349,7 @@ public final class AuthService implements AutoCloseable {
                     } else if (deleted) {
                         records.remove(uuid);
                         states.put(uuid, State.REGISTER_REQUIRED);
+                        isolation.isolate(player);
                         messages.send(player, "account-deleted");
                         teleportToAuth(player, "register");
                         ui.show(player, true);
@@ -387,6 +400,7 @@ public final class AuthService implements AutoCloseable {
         records.remove(uuid);
         timeouts.remove(uuid);
         ui.hideBossBar(player);
+        isolation.release(player);
         internalTeleports.remove(uuid);
         bedrockAuthExempt.remove(uuid);
         if (!lockedUntil.containsKey(uuid)) {
@@ -415,6 +429,7 @@ public final class AuthService implements AutoCloseable {
         failedAttempts.remove(player.getUniqueId());
         lockedUntil.remove(player.getUniqueId());
         states.put(player.getUniqueId(), State.REGISTER_REQUIRED);
+        isolation.isolate(player);
         teleportToAuth(player, "register");
         ui.show(player, true);
         scheduleTimeout(player);
@@ -460,6 +475,7 @@ public final class AuthService implements AutoCloseable {
                     states.put(uuid, State.AUTHENTICATED);
                     timeouts.remove(uuid);
                     ui.hideBossBar(player);
+                    isolation.release(player);
                     failedAttempts.remove(uuid);
                     lockedUntil.remove(uuid);
                     records.put(uuid, record);
@@ -481,7 +497,7 @@ public final class AuthService implements AutoCloseable {
 
     private void requireRegistration(Player player) {
         states.put(player.getUniqueId(), State.REGISTER_REQUIRED);
-        teleportToAuth(player, "register");
+        isolation.isolate(player);
         messages.send(player, "register-required");
         ui.show(player, true);
         scheduleTimeout(player);
@@ -489,26 +505,36 @@ public final class AuthService implements AutoCloseable {
 
     private void requireLogin(Player player) {
         states.put(player.getUniqueId(), State.LOGIN_REQUIRED);
-        teleportToAuth(player, "register");
+        isolation.isolate(player);
         messages.send(player, "login-required");
         ui.show(player, false);
         scheduleTimeout(player);
     }
 
     private void teleportToAuth(Player player, String key) {
-        Optional<Location> target = locations.get(key);
+        Optional<Location> target = isolation.spawnLocation();
+        String destinationName = target.isPresent() ? "dark-void" : key;
+        if (target.isEmpty()) {
+            target = locations.get(key);
+        }
         if (target.isEmpty()) {
             plugin.getLogger().warning("No " + key + " location is configured; falling back to default spawn.");
             target = locations.get("spawn");
         }
-        target.ifPresent(location -> queueInternalTeleport(player, location)
-                .whenComplete((success, failure) ->
-                    Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (failure != null || !Boolean.TRUE.equals(success)) {
-                            plugin.getLogger().warning("Could not teleport " + player.getUniqueId() + " to " + key
-                                    + " location" + (failure == null ? "." : ": " + rootMessage(failure)));
-                        }
-                    })));
+        target.ifPresent(location -> {
+            if (sameLocation(location, player.getLocation())) {
+                return;
+            }
+            queueInternalTeleport(player, location)
+                    .whenComplete((success, failure) ->
+                        Bukkit.getScheduler().runTask(plugin, () -> {
+                            if (failure != null || !Boolean.TRUE.equals(success)) {
+                                plugin.getLogger().warning("Could not teleport " + player.getUniqueId() + " to "
+                                        + destinationName + " location"
+                                        + (failure == null ? "." : ": " + rootMessage(failure)));
+                            }
+                        }));
+        });
     }
 
     private CompletableFuture<Boolean> queueInternalTeleport(Player player, Location destination) {

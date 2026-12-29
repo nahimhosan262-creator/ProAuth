@@ -65,17 +65,28 @@ public final class LocationService {
             }
         }
         Optional<Location> spawn = get("spawn");
-        if (spawn.isPresent()) {
+        if (spawn.isPresent() && !isDarkWorld(spawn.get().getWorld())) {
             return spawn.get();
         }
-        return player.getServer().getWorlds().getFirst().getSpawnLocation();
+        return player.getServer().getWorlds().stream()
+                .filter(world -> !isDarkWorld(world))
+                .findFirst()
+                .orElseGet(() -> player.getServer().getWorlds().getFirst())
+                .getSpawnLocation();
     }
 
     public boolean isAuthenticationLocation(Location candidate) {
+        if (isDarkWorld(candidate.getWorld())) {
+            return true;
+        }
         double radius = Math.max(0, plugin.getConfig().getDouble(
                 "locations.auth-location-protection-radius", 2.0));
         double radiusSquared = radius * radius;
         return get("register").filter(location -> sameArea(candidate, location, radiusSquared)).isPresent();
+    }
+
+    private boolean isDarkWorld(World world) {
+        return plugin.getIsolation() != null && plugin.getIsolation().isDarkWorld(world);
     }
 
     private boolean sameArea(Location first, Location second, double radiusSquared) {
