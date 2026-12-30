@@ -73,38 +73,61 @@
     }
   }
 
-  // floating blocks in the background
+  // linked particles that move away from the pointer
   const sky = document.getElementById('sky');
-  const dots = Array.from({length: 40}, () => [Math.random(), Math.random(), 0.3 + Math.random() * 0.7, Math.random() * 6]);
-  function drawSky(t) {
+  const dots = Array.from({length: innerWidth < 700 ? 38 : 80}, () => ({x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.0006, vy: (Math.random() - 0.5) * 0.0006, r: 1 + Math.random() * 3}));
+  let mx = -999, my = -999;
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+  function drawSky() {
     const [g, w, h] = fit(sky);
-    for (const [x, y, depth, phase] of dots) {
-      const s = 5 + depth * 14, py = ((y - t * depth * 0.000012) % 1 + 1) % 1 * (h + 40) - 20;
-      g.save(); g.translate(x * w, py); g.rotate(phase + t * 0.0003 * depth);
-      g.globalAlpha = depth * 0.3; g.strokeStyle = phase > 3 ? '#48e5ff' : '#8b6bff'; g.lineWidth = 1.5;
-      g.strokeRect(-s / 2, -s / 2, s, s); g.restore();
-    }
+    const pos = dots.map(d => {
+      if (!still) { d.x += d.vx; d.y += d.vy; }
+      if (d.x < 0 || d.x > 1) d.vx *= -1;
+      if (d.y < 0 || d.y > 1) d.vy *= -1;
+      let x = d.x * w, y = d.y * h;
+      const dist = Math.hypot(x - mx, y - my);
+      if (dist < 150 && dist > 0) { x += (x - mx) / dist * (150 - dist) * 0.5; y += (y - my) / dist * (150 - dist) * 0.5; }
+      return [x, y, d.r];
+    });
+    g.lineWidth = 1; g.fillStyle = '#e68e2e99';
+    pos.forEach(([x, y, r], i) => {
+      for (let j = i + 1; j < pos.length; j++) {
+        const far = Math.hypot(x - pos[j][0], y - pos[j][1]);
+        if (far < 140) { g.strokeStyle = `rgba(245,211,147,${(1 - far / 140) * 0.35})`; g.beginPath(); g.moveTo(x, y); g.lineTo(pos[j][0], pos[j][1]); g.stroke(); }
+      }
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    });
   }
 
   // countdown bar like the one in game
   const secs = document.getElementById('secs'), fill = document.getElementById('fill');
   function frame(t) {
-    drawSky(still ? 0 : t);
-    drawLock(t);
+    drawSky();
+    if (lock.clientWidth) drawLock(t);
     const left = still ? 54 : 60 - (t / 1000) % 60;
     secs.textContent = Math.ceil(left); fill.style.width = left / 60 * 100 + '%';
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  // reveal on scroll and 3D card tilt
-  if ('IntersectionObserver' in window) {
-    document.documentElement.classList.add('js');
-    const io = new IntersectionObserver(list => list.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }));
-    document.querySelectorAll('.rise').forEach(el => io.observe(el));
-  }
+  // one screen per section, with a three-layer curtain between them
+  const pages = [...document.querySelectorAll('.page')], curtain = document.getElementById('curtain');
+  const show = id => {
+    if (!pages.some(p => p.id === id)) id = 'home';
+    pages.forEach(p => p.classList.toggle('on', p.id === id));
+    document.querySelectorAll('.side a').forEach(a => a.classList.toggle('on', a.hash === '#' + id));
+    scrollTo(0, 0);
+  };
+  document.documentElement.classList.add('js');
+  show(location.hash.slice(1));
+  let timer;
+  addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (still) return show(id);
+    curtain.classList.remove('run'); void curtain.offsetWidth; curtain.classList.add('run');
+    clearTimeout(timer); timer = setTimeout(() => show(id), 450);
+  });
+
   if (!still && matchMedia('(hover: hover)').matches) document.querySelectorAll('.card').forEach(card => {
     card.addEventListener('pointermove', e => {
       const r = card.getBoundingClientRect();
