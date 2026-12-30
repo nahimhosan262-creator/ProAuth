@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProAuth - Login &amp; Register Plugin for Paper</title>
+<meta name="description" content="ProAuth is a secure register and login plugin for Paper 26.3 Minecraft servers. Free jar download.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sora@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sora@5/600.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="top"><a class="logo" href="#home"><b>pro</b>auth<span class="dot">.</span></a><a class="gh" href="https://github.com/nahimhosan262-creator/ProAuth">GitHub</a></header>
+<nav class="side"><a href="#home" data-name="Home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg></a><a href="#features" data-name="Features" aria-label="Features"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></a><a href="#install" data-name="Install" aria-label="Install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a4 4 0 0 0 5 5L9 21l-6-6L13 5z"/></svg></a><a href="#commands" data-name="Commands" aria-label="Commands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 19h8"/></svg></a><a href="#download" data-name="Download" aria-label="Download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></a></nav>
+<main>
+<section class="page " id="home"><div class="wrap"><div class="hero"><div>
+<div class="bar">Register: /register password confirmPassword &mdash; <span id="secs">54</span>s left<div class="track"><i id="fill"></i></div></div>
+<h1>Keep Every Account<br><span>Truly Yours</span></h1>
+<p class="lead">A secure register and login plugin for Paper Minecraft servers.</p>
+<div class="actions"><a class="ring" href="https://github.com/nahimhosan262-creator/ProAuth/releases/latest/download/ProAuth-1.0.0.jar" aria-label="Download ProAuth 1.0.0">
+<svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="c" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs><text><textPath href="#c" textLength="280">DOWNLOAD &#8226; PROAUTH 1.0.0 &#8226;</textPath></text></svg><b>&#8595;</b></a>
+<small>Paper 26.3 &middot; Java 25+<br>.jar, about 20 MB</small></div></div>
+<div class="art"><canvas id="lock" role="img" aria-label="3D padlock made of blocks. Drag to turn it."></canvas></div></div></div></section>
+<section class="page " id="features"><div class="wrap">
+  <h2>Features<span class="dot">.</span></h2>
+  <div class="grid">
+    <div class="card"><h3>Secure accounts</h3><p>BCrypt password hashes, UUID-based accounts, account lockout and join throttling.</p></div>
+    <div class="card"><h3>Protected until login</h3><p>Players wait in a dark void world. Movement and interaction are blocked.</p></div>
+    <div class="card"><h3>Your style</h3><p>Change the boss bar text, color and time, plus titles, sounds and welcome messages.</p></div>
+    <div class="card"><h3>English and Bangla</h3><p>Built-in language setting with MiniMessage and &amp; color codes.</p></div>
+    <div class="card"><h3>Your database</h3><p>SQLite by default, with MySQL and MariaDB support.</p></div>
+    <div class="card"><h3>Works with others</h3><p>PlaceholderAPI placeholders and Floodgate support for Bedrock players.</p></div>
+  </div>
+</div></section>
+<section class="page " id="install"><div class="wrap">
+  <h2>Install<span class="dot">.</span></h2>
+  <ol class="panel">
+    <li>Download the jar and put it in your server's <code>plugins</code> folder.</li>
+    <li>Start the server.</li>
+    <li>Stand at your spawn point and run <code>/auth spawnset</code>.</li>
+    <li>To use your own waiting place instead of the void world, set <code>isolation.use-void-world: false</code> in <code>config.yml</code>, run <code>/auth reload</code>, stand there and run <code>/auth authspawn</code>.</li>
+  </ol>
+</div></section>
+<section class="page " id="commands"><div class="wrap">
+  <h2>Commands<span class="dot">.</span></h2>
+  <div class="panel"><h3>Players</h3>
+  <table>
+    <tr><td><code>/register &lt;password&gt; &lt;confirmPassword&gt;</code></td><td>Create an account</td></tr>
+    <tr><td><code>/login &lt;password&gt;</code></td><td>Log in</td></tr>
+    <tr><td><code>/logout</code></td><td>Log out</td></tr>
+    <tr><td><code>/changepassword &lt;old&gt; &lt;new&gt;</code></td><td>Change your password</td></tr>
+    <tr><td><code>/unregister &lt;password&gt;</code></td><td>Delete your account</td></tr>
+  </table>
+  </div>
+  <div class="panel"><h3>Admins</h3>
+  <table>
+    <tr><td><code>/auth reload</code></td><td>Reload the config</td></tr>
+    <tr><td><code>/auth status</code></td><td>Show database and player status</td></tr>
+    <tr><td><code>/auth info &lt;player&gt;</code></td><td>Show account info</td></tr>
+    <tr><td><code>/auth unregister &lt;player&gt;</code></td><td>Delete a player's account</td></tr>
+    <tr><td><code>/auth changepassword &lt;player&gt; &lt;password&gt;</code></td><td>Change a player's password</td></tr>
+    <tr><td><code>/auth authspawn</code></td><td>Set the waiting location</td></tr>
+    <tr><td><code>/auth spawnset</code></td><td>Set the spawn after registration</td></tr>
+    <tr><td><code>/auth location</code></td><td>Show saved locations</td></tr>
+  </table></div>
+</div></section>
+<section class="page center" id="download"><div class="wrap"><h2>Download<span class="dot">.</span></h2><p class="lead">Put the jar in your server's plugins folder and restart.</p><a class="btn" href="https://github.com/nahimhosan262-creator/ProAuth/releases/latest/download/ProAuth-1.0.0.jar">Download ProAuth 1.0.0</a><small><a href="https://github.com/nahimhosan262-creator/ProAuth/releases">All releases</a></small><footer>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</footer></div></section>
+</main>
+<div id="curtain" aria-hidden="true"><i></i><i></i><i></i></div>
+<script src="script.js"></script>
+</body>
+</html>
