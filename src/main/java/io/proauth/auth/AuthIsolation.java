@@ -3,7 +3,6 @@ package io.proauth.auth;
 import io.proauth.ProAuthPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
-import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -268,19 +267,20 @@ public final class AuthIsolation {
         world.setStorm(false);
         world.setThundering(false);
         world.setClearWeatherDuration(Integer.MAX_VALUE);
-        world.setGameRule(GameRules.ADVANCE_TIME, false);
-        world.setGameRule(GameRules.ADVANCE_WEATHER, false);
-        world.setGameRule(GameRules.SPAWN_MOBS, false);
-        world.setGameRule(GameRules.SPAWN_MONSTERS, false);
-        world.setGameRule(GameRules.SPAWN_PATROLS, false);
-        world.setGameRule(GameRules.SPAWN_PHANTOMS, false);
-        world.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
-        world.setGameRule(GameRules.SPAWN_WARDENS, false);
-        world.setGameRule(GameRules.KEEP_INVENTORY, true);
-        world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
-        world.setGameRule(GameRules.FALL_DAMAGE, false);
-        world.setGameRule(GameRules.PVP, false);
-        world.setGameRule(GameRules.LOCATOR_BAR, false);
+        // Rule names differ between versions; rules a server does not have are skipped.
+        rule(world, "false", "doDaylightCycle", "advance_time");
+        rule(world, "false", "doWeatherCycle", "advance_weather");
+        rule(world, "false", "doMobSpawning", "spawn_mobs");
+        rule(world, "false", "spawnMonsters", "spawn_monsters");
+        rule(world, "false", "doPatrolSpawning", "spawn_patrols");
+        rule(world, "false", "doInsomnia", "spawn_phantoms");
+        rule(world, "false", "doTraderSpawning", "spawn_wandering_traders");
+        rule(world, "false", "doWardenSpawning", "spawn_wardens");
+        rule(world, "true", "keepInventory", "keep_inventory");
+        rule(world, "false", "announceAdvancements", "show_advancement_messages");
+        rule(world, "false", "fallDamage", "fall_damage");
+        rule(world, "false", "pvp");
+        rule(world, "false", "locatorBar", "locator_bar");
         world.setSpawnLocation(0, (int) SPAWN_Y, 0);
     }
 
@@ -329,6 +329,16 @@ public final class AuthIsolation {
         @Override
         public Location getFixedSpawnLocation(World world, Random random) {
             return new Location(world, SPAWN_X, SPAWN_Y, SPAWN_Z, 0.0f, 0.0f);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void rule(org.bukkit.World world, String value, String... names) {
+        for (String name : names) {
+            if (world.isGameRule(name)) {
+                world.setGameRuleValue(name, value);
+                return;
+            }
         }
     }
 }

@@ -17,11 +17,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v6
 
-      - name: Set up Java 25
+      - name: Set up Java 21
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
           cache: maven
 
       - name: Show Java and Maven versions
@@ -29,39 +29,8 @@ jobs:
           java -version
           mvn --version
 
-      - name: Resolve official Paper 26.3 stable API version
-        id: paper
-        shell: bash
-        run: |
-          set -euo pipefail
-          metadata_url="https://artifactory.papermc.io/artifactory/releases/io/papermc/paper/paper-api/maven-metadata.xml"
-          curl --fail --location --retry 3 --retry-all-errors "$metadata_url" \
-            --output "$RUNNER_TEMP/paper-api-maven-metadata.xml"
-          paper_version="$(python3 - "$RUNNER_TEMP/paper-api-maven-metadata.xml" <<'PY'
-          import re
-          import sys
-          import xml.etree.ElementTree as ET
-
-          versions = []
-          root = ET.parse(sys.argv[1]).getroot()
-          for element in root.iter():
-              if element.tag.rsplit("}", 1)[-1] == "version" and element.text:
-                  version = element.text.strip()
-                  match = re.fullmatch(r"26\.3\.build\.(\d+)-stable", version)
-                  if match:
-                      versions.append((int(match.group(1)), version))
-
-          if not versions:
-              raise SystemExit("Official Paper Maven metadata has no 26.3 stable paper-api version")
-
-          print(max(versions)[1])
-          PY
-          )"
-          echo "version=$paper_version" >> "$GITHUB_OUTPUT"
-          echo "Resolved official Paper API: $paper_version"
-
       - name: Run tests and package
-        run: mvn --batch-mode --no-transfer-progress -U -Dpaper.version="${{ steps.paper.outputs.version }}" clean package
+        run: mvn --batch-mode --no-transfer-progress -U clean package
 
       - name: Upload compiled ProAuth JAR
         uses: actions/upload-artifact@v4

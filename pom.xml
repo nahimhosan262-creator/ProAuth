@@ -8,10 +8,10 @@
     <name>ProAuth</name>
     <description>Secure registration and authentication for Paper servers.</description>
     <properties>
-        <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
-        <paper.version>26.3.build.277-stable</paper.version>
+        <paper.version>1.21.1-R0.1-SNAPSHOT</paper.version>
         <hikari.version>6.3.0</hikari.version>
         <sqlite.version>3.49.1.0</sqlite.version>
         <mysql.version>9.2.0</mysql.version>
@@ -28,6 +28,10 @@
         <repository>
             <id>papermc</id>
             <url>https://artifactory.papermc.io/artifactory/releases/</url>
+        </repository>
+        <repository>
+            <id>papermc-public</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
         <repository>
             <id>placeholderapi</id>

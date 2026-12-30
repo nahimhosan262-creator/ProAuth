@@ -42,10 +42,19 @@ public final class AuthUi {
         String soundName = plugin.getConfig().getString(path + "sound", "");
         if (!soundName.isBlank()) {
             try {
-                player.playSound(player.getLocation(), Sound.valueOf(soundName), 1.0f, 1.0f);
+                player.playSound(player.getLocation(), sound(soundName), 1.0f, 1.0f);
             } catch (IllegalArgumentException exception) {
                 plugin.getLogger().warning("Unknown sound '" + soundName + "' at " + path + "sound.");
             }
+        }
+    }
+
+    // Sound is an enum before 1.21.3 and an interface after it, so look it up at runtime.
+    private static Sound sound(String name) {
+        try {
+            return (Sound) Sound.class.getMethod("valueOf", String.class).invoke(null, name);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalArgumentException(name, exception);
         }
     }
 
