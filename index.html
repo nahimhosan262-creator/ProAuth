@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProAuth - Login &amp; Register Plugin for Paper</title>
+<meta name="description" content="ProAuth is a secure register and login plugin for Paper 26.3 Minecraft servers. Free jar download.">
+<style>
+:root{--bg:#0e1116;--card:#171c24;--line:#2a3240;--text:#e8edf4;--mute:#9aa6b8;--accent:#f4c430;--accent2:#4fd6d6}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent2)}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+nav{border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:14px;padding-bottom:14px}
+nav b{margin-right:auto;font-size:20px}
+nav a{color:var(--mute);text-decoration:none;font-size:15px}
+header{text-align:center;padding:64px 0 48px}
+.bar{max-width:420px;margin:0 auto 32px;font:13px ui-monospace,monospace;color:var(--accent)}
+.bar i{display:block;height:8px;margin-top:6px;background:linear-gradient(90deg,var(--accent) 88%,#4a4320 88%)}
+h1{font-size:clamp(36px,8vw,60px);line-height:1.1}
+header p{color:var(--mute);max-width:540px;margin:14px auto 28px;font-size:18px}
+.btn{display:inline-block;background:var(--accent);color:#141000;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:8px}
+.btn.alt{background:none;color:var(--text);border:1px solid var(--line)}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+small{display:block;color:var(--mute);margin-top:14px}
+section{padding:40px 0;border-top:1px solid var(--line)}
+h2{font-size:26px;margin-bottom:20px}
+h3{font-size:17px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+.card p{color:var(--mute);font-size:15px}
+ol{padding-left:22px}
+li{margin-bottom:8px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;margin-bottom:28px}
+td{border-bottom:1px solid var(--line);padding:10px 8px 10px 0;vertical-align:top;width:50%}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>ProAuth</b><a href="#features">Features</a><a href="#install">Install</a><a href="#commands">Commands</a><a href="#download">Download</a></div></nav>
+
+<header class="wrap">
+  <div class="bar">Register: /register password confirmPassword &mdash; 54s left<i></i></div>
+  <h1>Keep every account yours</h1>
+  <p>A secure register and login plugin for Paper Minecraft servers.</p>
+  <div class="btns">
+    <a class="btn" href="https://github.com/nahimhosan262-creator/ProAuth/releases/latest/download/ProAuth-1.0.0.jar">Download ProAuth 1.0.0</a>
+    <a class="btn alt" href="https://github.com/nahimhosan262-creator/ProAuth">Source code</a>
+  </div>
+  <small>Paper 26.3 &middot; Java 25 or newer &middot; .jar, about 20 MB</small>
+</header>
+
+<main class="wrap">
+<section id="features">
+  <h2>Features</h2>
+  <div class="grid">
+    <div class="card"><h3>Secure accounts</h3><p>BCrypt password hashes, UUID-based accounts, account lockout and join throttling.</p></div>
+    <div class="card"><h3>Protected until login</h3><p>Players wait in a dark void world. Movement and interaction are blocked.</p></div>
+    <div class="card"><h3>Your style</h3><p>Change the boss bar text, color and time, plus titles, sounds and welcome messages.</p></div>
+    <div class="card"><h3>English and Bangla</h3><p>Built-in language setting with MiniMessage and &amp; color codes.</p></div>
+    <div class="card"><h3>Your database</h3><p>SQLite by default, with MySQL and MariaDB support.</p></div>
+    <div class="card"><h3>Works with others</h3><p>PlaceholderAPI placeholders and Floodgate support for Bedrock players.</p></div>
+  </div>
+</section>
+
+<section id="install">
+  <h2>Install</h2>
+  <ol>
+    <li>Download the jar and put it in your server's <code>plugins</code> folder.</li>
+    <li>Start the server.</li>
+    <li>Stand at your spawn point and run <code>/auth spawnset</code>.</li>
+    <li>To use your own waiting place instead of the void world, set <code>isolation.use-void-world: false</code> in <code>config.yml</code>, run <code>/auth reload</code>, stand there and run <code>/auth authspawn</code>.</li>
+  </ol>
+</section>
+
+<section id="commands">
+  <h2>Commands</h2>
+  <h3>Players</h3>
+  <table>
+    <tr><td><code>/register &lt;password&gt; &lt;confirmPassword&gt;</code></td><td>Create an account</td></tr>
+    <tr><td><code>/login &lt;password&gt;</code></td><td>Log in</td></tr>
+    <tr><td><code>/logout</code></td><td>Log out</td></tr>
+    <tr><td><code>/changepassword &lt;old&gt; &lt;new&gt;</code></td><td>Change your password</td></tr>
+    <tr><td><code>/unregister &lt;password&gt;</code></td><td>Delete your account</td></tr>
+  </table>
+  <h3>Admins</h3>
+  <table>
+    <tr><td><code>/auth reload</code></td><td>Reload the config</td></tr>
+    <tr><td><code>/auth status</code></td><td>Show database and player status</td></tr>
+    <tr><td><code>/auth info &lt;player&gt;</code></td><td>Show account info</td></tr>
+    <tr><td><code>/auth unregister &lt;player&gt;</code></td><td>Delete a player's account</td></tr>
+    <tr><td><code>/auth changepassword &lt;player&gt; &lt;password&gt;</code></td><td>Change a player's password</td></tr>
+    <tr><td><code>/auth authspawn</code></td><td>Set the waiting location</td></tr>
+    <tr><td><code>/auth spawnset</code></td><td>Set the spawn after registration</td></tr>
+    <tr><td><code>/auth location</code></td><td>Show saved locations</td></tr>
+  </table>
+</section>
+
+<section id="download" style="text-align:center">
+  <h2>Download</h2>
+  <a class="btn" href="https://github.com/nahimhosan262-creator/ProAuth/releases/latest/download/ProAuth-1.0.0.jar">Download ProAuth 1.0.0</a>
+  <small><a href="https://github.com/nahimhosan262-creator/ProAuth/releases">All releases</a></small>
+</section>
+</main>
+
+<footer>ProAuth &middot; Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</footer>
+</body>
+</html>
