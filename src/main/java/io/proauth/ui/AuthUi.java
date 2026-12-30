@@ -19,7 +19,6 @@ public final class AuthUi {
     private final ProAuthPlugin plugin;
     private final MessageService messages;
     private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
-    private final Map<UUID, BossBar> labelBossBars = new ConcurrentHashMap<>();
     private final Set<String> warnedBossBarValues = ConcurrentHashMap.newKeySet();
 
     public AuthUi(ProAuthPlugin plugin, MessageService messages) {
@@ -72,22 +71,6 @@ public final class AuthUi {
         updateBar(bossBars, player, template.replace("{seconds}", seconds), snapshot.progress(),
                 "ui.bossbar.color", BossBar.Color.YELLOW,
                 "ui.bossbar.style", BossBar.Overlay.PROGRESS);
-
-        if (!plugin.getConfig().getBoolean("ui.bossbar.label.enabled", true)) {
-            hideBar(labelBossBars, player);
-            return;
-        }
-        String label = configuredBossBarLabel();
-        if (label.isBlank()) {
-            hideBar(labelBossBars, player);
-            return;
-        }
-        double rawProgress = plugin.getConfig().getDouble("ui.bossbar.label.progress", 0.0);
-        float labelProgress = Double.isFinite(rawProgress)
-                ? (float) Math.max(0.0, Math.min(1.0, rawProgress)) : 0.0f;
-        updateBar(labelBossBars, player, label.replace("{seconds}", seconds), labelProgress,
-                "ui.bossbar.label.color", BossBar.Color.WHITE,
-                "ui.bossbar.label.style", BossBar.Overlay.PROGRESS);
     }
 
     private void updateBar(Map<UUID, BossBar> store, Player player, String text, float progress,
@@ -110,7 +93,6 @@ public final class AuthUi {
 
     public void hideBossBar(Player player) {
         hideBar(bossBars, player);
-        hideBar(labelBossBars, player);
     }
 
     private void hideBar(Map<UUID, BossBar> store, Player player) {
@@ -122,7 +104,6 @@ public final class AuthUi {
 
     public void hideAllBossBars() {
         hideAllBars(bossBars);
-        hideAllBars(labelBossBars);
     }
 
     private void hideAllBars(Map<UUID, BossBar> store) {
@@ -133,12 +114,6 @@ public final class AuthUi {
             }
         });
         store.clear();
-    }
-
-    private String configuredBossBarLabel() {
-        String language = plugin.getConfig().getString("language", "en").toLowerCase(Locale.ROOT);
-        String fallback = plugin.getConfig().getString("ui.bossbar.label.text", "<aqua><bold>Auth Timer</bold></aqua>");
-        return plugin.getConfig().getString("ui.translations." + language + ".bossbar.label", fallback);
     }
 
     private <E extends Enum<E>> E bossBarEnum(Class<E> type, String path, E fallback) {
