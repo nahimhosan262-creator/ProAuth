@@ -1,0 +1,30 @@
+name: Release future version
+
+on:
+  push:
+    branches: [release-future-version]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 332bbf1a7308cad713d6cbd1655a1f17f07a2121
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress clean package
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create future-version target/ProAuth-1.0.0.jar
+          --target 332bbf1a7308cad713d6cbd1655a1f17f07a2121
+          --title "future version"
+          --notes "Removed the Auth Timer label boss bar. The register/login countdown boss bar is unchanged."
